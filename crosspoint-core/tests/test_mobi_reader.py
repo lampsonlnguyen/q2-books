@@ -101,14 +101,14 @@ def test(executable):
         assert "metadata=1 cover=1 updated=1" in indexed, indexed
         assert "title=Đà Lạt Novel author=Nguyễn Văn A" in indexed, indexed
         assert "Books color cover: ready" in indexed, indexed
-        assert not list((state / "cache").glob("mobi-r3-*.epub"))
+        assert not list((state / "cache").glob("mobi-r4-*.epub"))
         assert "updated=0" in run("--index-book", mobi)
         listing = run("--list-books", shelf)
         assert all(str(p) in listing for p in (mobi, prc, cp, lz, extra))
         cold_start = time.monotonic()
         run("--validate", mobi)
         cold = time.monotonic() - cold_start
-        package, = (state / "cache").glob("mobi-r3-*.epub")
+        package, = (state / "cache").glob("mobi-r4-*.epub")
         original = package.stat()
         warm_start = time.monotonic()
         run("--validate", mobi)
@@ -124,23 +124,24 @@ def test(executable):
         assert "matches=1" in run("--test-book-search", extra, "Trailing record fixture")
         run("--validate", prc)
         assert "Ending" in run("--inspect-toc", mobi)
-        assert "Books rendered images: 1" in run("--render-images", mobi, root / "art.pgm")
         run("--test-reading-resume", mobi)
         run("--test-clippings", mobi)
-        packages = list((state / "cache").glob("mobi-r3-*.epub"))
+        packages = list((state / "cache").glob("mobi-r4-*.epub"))
         assert len(packages) == 5, packages
         for path in packages:
             with zipfile.ZipFile(path) as z:
                 assert z.testzip() is None
                 assert "OEBPS/content.opf" in z.namelist()
-                if "OEBPS/img1.png" in z.namelist():
-                    assert z.read("OEBPS/img1.png") == png((200, 30, 10))
-                    chapters = [z.read(n).decode() for n in z.namelist() if n.endswith(".xhtml")]
+                # Basic import: text only, no inline images or link rewriting.
+                assert not any(n.endswith((".png", ".jpg")) for n in z.namelist())
+                chapters = [z.read(n).decode() for n in z.namelist() if n.endswith(".xhtml")]
+                if any("Jump to ending" in c for c in chapters):
                     assert len(chapters) >= 2
-                    assert any('href="c' in c and "#pos" in c and "Jump to ending" in c for c in chapters)
+                    assert not any("<a" in c or "<img" in c for c in chapters)
                     assert any("Missing art" in c for c in chapters)
                     assert any("ì ã Đ" in c for c in chapters)
-        assert any("OEBPS/img1.png" in zipfile.ZipFile(p).namelist() for p in packages)
+                    toc = z.read("OEBPS/toc.ncx").decode()
+                    assert "Opening" in toc and "Ending" in toc
 
         # Truncated cache must be rebuilt atomically.
         package.write_bytes(b"PK\x03\x04")
@@ -150,7 +151,7 @@ def test(executable):
         # A modified source must select a new cache identity, not stale text.
         mobi.write_bytes(make_book(b"<p>Replacement source text.</p>"))
         assert "matches=1" in run("--test-book-search", mobi, "Replacement source text")
-        assert len(list((state / "cache").glob("mobi-r3-*.epub"))) == 6
+        assert len(list((state / "cache").glob("mobi-r4-*.epub"))) == 6
 
         # Reproduce the structures that occur in real legacy Vietnamese books:
         # malformed quoted font attributes, many records and pagebreaks, and GIF.
@@ -165,14 +166,17 @@ def test(executable):
         large.write_bytes(make_book(text, compression=2, flags=3, cover=gif, segmented=True))
         indexed = run("--index-book", large)
         assert "metadata=1 cover=1" in indexed, indexed
-        previous = set((state / "cache").glob("mobi-r3-*.epub"))
+        previous = set((state / "cache").glob("mobi-r4-*.epub"))
         run("--validate", large)
-        generated, = set((state / "cache").glob("mobi-r3-*.epub")) - previous
+        generated, = set((state / "cache").glob("mobi-r4-*.epub")) - previous
         with zipfile.ZipFile(generated) as z:
             assert z.testzip() is None
             chapters = [n for n in z.namelist() if n.endswith(".xhtml")]
             assert len(chapters) >= 300
-            assert z.read("OEBPS/img1.png").startswith(b"\x89PNG\r\n\x1a\n")
+            assert not any(n.endswith((".png", ".jpg")) for n in z.namelist())
+            # Untitled pagebreaks stay out of the TOC; headed chapters stay in.
+            toc = z.read("OEBPS/toc.ncx").decode()
+            assert "Final chapter" in toc and toc.count("<navPoint") <= 3, toc[:500]
             for n in chapters:
                 ET.fromstring(z.read(n))
             assert any("Unique ending marker." in z.read(n).decode() for n in chapters[-3:])

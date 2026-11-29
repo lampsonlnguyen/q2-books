@@ -46,6 +46,36 @@ int main() {
   assert(receiver.receive(event));
   assert(receiver.waitForInput(0) == 0);
   assert(event.kind == PhysicalKind::KeyUp && event.value == 172);
+  // Q2 Devices (Q2 Pod 1.9.6+) translates paired Bluetooth controllers
+  // to the normal wheel/centre/return events. Books intentionally leaves
+  // /tmp/q2-devices.pad unclaimed and keeps the native music buttons.
+  // Test the actual firmware wire format through the socket and adapter.
+  for (int sensitivity : {10, 50, 100, 200}) {
+    Q2Controls controls(sensitivity);
+    // Use integral wheel travel equivalent to one tick at the chosen setting.
+    const int tick = 1400 / sensitivity;
+    const auto send = [&](const std::string& wire) {
+      assert(::sendto(sender, wire.data(), wire.size(), 0,
+                      reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) ==
+             static_cast<ssize_t>(wire.size()));
+      assert(receiver.waitForInput(1000) == 1);
+      assert(receiver.receive(event));
+      return controls.translate(event);
+    };
+    // D-pad / left stick down and up, including held-repeat travel.
+    auto mapped = send("w -" + std::to_string(tick));
+    assert(mapped.action == LogicalAction::Next && mapped.repeat == 1);
+    mapped = send("w " + std::to_string(3 * tick));
+    assert(mapped.action == LogicalAction::Previous && mapped.repeat == 3);
+    // A = Centre (activate only on release); B/View = Return.
+    assert(send("k d 218").action == LogicalAction::None);
+    assert(send("k d 218").action == LogicalAction::None);
+    assert(send("k u 218").action == LogicalAction::Confirm);
+    assert(send("k u 218").action == LogicalAction::None);
+    assert(send("k d 170").action == LogicalAction::None);
+    assert(send("k u 170").action == LogicalAction::Back);
+    assert(receiver.waitForInput(0) == 0);
+  }
   // Q2 Pod sends with MSG_DONTWAIT; the kernel queues only max_dgram_qlen (10)
   // datagrams. A burst while the reader is busy must not be lost.
   for (int i = 0; i < 100; ++i) {

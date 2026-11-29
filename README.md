@@ -25,6 +25,20 @@ Source features may be ahead of the last successfully published binary. CI and p
 
 Wheel moves through menus and pages; Centre opens/confirms; Back returns or exits. On Home, turn the wheel up from Continue Reading to highlight the recent carousel, press Centre to activate it, turn the wheel to browse books, and press Centre to resume or Return to restore vertical navigation. Browse files supports A–Z jump and Library tools; a longer Centre hold opens Book Details. Reading settings provide typography, search and other reader options. While reading in light mode, select **Page warmth** to cycle through Cool, Default, Warm and Warmer. Books saves the choice for your next reading session.
 
+### Bluetooth controller (Q2 Pod 1.9.6+)
+
+Install [Q2 Devices](https://github.com/DiamondBond/q2-devices) from the Q2 Pod App Store, turn Bluetooth on and pair a supported Bluetooth Classic controller in System settings → Bluetooth. Devices starts with Bluetooth and translates controller input into the Q2's normal wheel and button events. Books uses that standard input path; it does not need its own Bluetooth service or exclusive raw controller socket.
+
+| Controller | Books |
+| --- | --- |
+| D-pad or left stick down/up | Next/previous page while reading; move down/up in menus |
+| A | Centre: open, confirm or open reading settings |
+| Hold A | Existing Centre-hold actions where offered |
+| B or View | Return: back or close |
+| Hold B or View | Firmware's normal held-Return exit |
+
+D-pad left/right, LB/RB, horizontal left stick and Y/Menu remain the firmware's music controls (Previous/Next and Play/Pause). Books deliberately does not request `audio=1` or `gameview=1`, so music can keep playing during reading. Bluetooth support is optional and does not change the physical clickwheel or touchscreen. Devices supports Bluetooth Classic, not BLE-only controllers. The socket-to-navigation regression covers the standard input events at multiple wheel sensitivities; actual Bluetooth pairing and hardware behavior must still be verified on the Q2.
+
 ## Development roadmap — 2.x
 
 The 1.x series establishes the core Books experience. Starting with **v2.0.0**, new releases focus on optional enhancements, additional formats, refinement and compatibility rather than rebuilding the reader. Preserve the existing reading engine, user data, UI, responsive controls and low memory/CPU usage on the Q2's 128 MB of shared RAM.

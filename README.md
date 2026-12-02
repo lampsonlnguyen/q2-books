@@ -45,16 +45,8 @@ The 1.x series establishes the core Books experience. Starting with **v2.0.0**, 
 
 The following version assignments are planning targets, not release commitments. All unchecked items are outstanding. Hardware validation remains distinct from feature completion; a mature core does not imply that every physical-device test has passed.
 
-### v2.0.0 — Cover Flow customization
 
-- [ ] 2.0-M1 — Define bounded settings for cover size, spacing, reflections and animation speed, using firmware-style defaults.
-- [ ] 2.0-M2 — Add themed wheel/touch settings controls, immediate visual preview and reset to defaults.
-- [ ] 2.0-M3 — Persist settings atomically; clamp invalid values and adapt geometry, hit testing and cache reach consistently.
-- [ ] 2.0-M4 — Test extreme settings, rounded-screen clipping, light/dark themes, rendering cost and idle behavior.
-
-Acceptance: customization stays within safe geometry and memory limits without altering reader typography or system theme.
-
-### v2.0.6 target — DRM-free MOBI and PRC support
+### v2.1.2 target — Finish DRM-free MOBI and PRC support
 
 Rewrite status: bounded standalone decoder/importer, metadata and artwork, and reader integration are implemented on `feature/mobi-prc-v2`. Actual-file host import tests passed; full host/Q2 integration and physical-device performance remain to be validated before merge. The earlier v2.0.4 implementation is archived.
 

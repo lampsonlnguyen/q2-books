@@ -58,7 +58,6 @@ No links on this page	No links on this page	На сторінці немає п�
 Wheel: pick  Center: go	Wheel: pick  Center: go	Коліщатко: вибір  Центр: перейти
 Back: close   Center: jump	Back: close   Center: jump	Назад: закрити   Центр: перейти
 Back: selected text	Back: selected text	Назад: виділений текст
-Offline dictionary	Offline dictionary	Офлайн-словник
 No match in the dictionaries	No match in the dictionaries	У словниках не знайдено
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Коліщатко: далі  Назад: виділений текст
 Footnote	Footnote	Виноска
@@ -72,7 +71,6 @@ Define	Define	Визначити
 Remove	Remove	Видалити
 Cancel	Cancel	Скасувати
 Page text unavailable	Page text unavailable	Текст сторінки недоступний
-Home	Home	Головна
 Current book	Current book	Поточна книга
 No books yet	No books yet	Книг ще немає
 Continue reading	Continue reading	Читати далі
@@ -95,7 +93,6 @@ No EPUBs or folders	No EPUBs or folders	Немає EPUB і тек
 Back: leave catalog	Back: leave catalog	Назад: вийти з каталогу
 Search library	Search library	Пошук у бібліотеці
 Search catalog	Search catalog	Пошук у каталозі
-Done: search	Done: search	Done: шукати
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Коліщатко: клавіша   Центр: натиснути   Знову: наступна літера
 Search this catalog	Search this catalog	Шукати в цьому каталозі
 More results	More results	Більше результатів
@@ -126,7 +123,6 @@ Press again to delete	Press again to delete	Натисніть ще раз дл�
 Server name	Server name	Ім'я сервера
 Catalog URL	Catalog URL	URL каталогу
 User name	User name	Ім'я користувача
-Done: keep	Done: keep	Done: залишити
 Server saved	Server saved	Сервер збережено
 Server deleted	Server deleted	Сервер видалено
 Add OPDS server	Add OPDS server	Додати сервер OPDS
@@ -165,8 +161,6 @@ The server's position is older.	The server's position is older.	Позиція �
 Go to the server's 	Go to the server's 	До позиції сервера 
 Upload this Q2's 	Upload this Q2's 	Надіслати позицію Q2 
 Keep and upload 	Keep and upload 	Залишити й надіслати 
-%zu / %zu books	%zu / %zu books	%zu / %zu книг
-Books: %zu/%zu	Books: %zu/%zu	Книги: %zu/%zu
 Copy EPUBs to /Books	Copy EPUBs to /Books	Скопіюйте EPUB у /Books
 Tap title to edit search	Tap title to edit search	Торкніться заголовка для пошуку
 Untitled	Untitled	Без назви
@@ -181,7 +175,6 @@ List View	List View	Список
 Grid View	Grid View	Сітка
 Cannot save setting	Cannot save setting	Не вдалося зберегти налаштування
 Fonts	Fonts	Шрифти
-Font packs	Font packs	Пакети шрифтів
 Installed	Installed	Встановлено
 Downloading font...	Downloading font...	Завантаження шрифту...
 Font installed	Font installed	Шрифт встановлено

@@ -135,7 +135,7 @@ int main() {
       assert(templ.insert(line.substr(t1 + 1, t2 - t1 - 1)).second);
     }
   }
-  assert(templ.count("Reading settings") && templ.count("Catalog servers") && templ.count("Books: %zu/%zu"));
+  assert(templ.count("Reading settings") && templ.count("Catalog servers"));
   for (const char* code : {"de", "es", "fr", "hi", "it", "ja", "ko", "pl", "ru", "th", "uk", "vi", "zh_CN", "zh_HK"}) {
     std::ifstream in(std::string(BOOKS_LANG_DIR "/") + code + ".tsv");
     std::string line;

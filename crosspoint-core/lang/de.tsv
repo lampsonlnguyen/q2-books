@@ -58,7 +58,6 @@ No links on this page	No links on this page	Keine Links auf dieser Seite
 Wheel: pick  Center: go	Wheel: pick  Center: go	Rad: wählen  Mitte: los
 Back: close   Center: jump	Back: close   Center: jump	Zurück: schließen   Mitte: springen
 Back: selected text	Back: selected text	Zurück: gewählter Text
-Offline dictionary	Offline dictionary	Offline-Wörterbuch
 No match in the dictionaries	No match in the dictionaries	Kein Treffer in den Wörterbüchern
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Rad: mehr  Zurück: gewählter Text
 Footnote	Footnote	Fußnote
@@ -72,7 +71,6 @@ Define	Define	Definieren
 Remove	Remove	Entfernen
 Cancel	Cancel	Abbrechen
 Page text unavailable	Page text unavailable	Seitentext nicht verfügbar
-Home	Home	Start
 Current book	Current book	Aktuelles Buch
 No books yet	No books yet	Noch keine Bücher
 Continue reading	Continue reading	Weiterlesen
@@ -95,7 +93,6 @@ No EPUBs or folders	No EPUBs or folders	Keine EPUBs oder Ordner
 Back: leave catalog	Back: leave catalog	Zurück: Katalog verlassen
 Search library	Search library	Bibliothek durchsuchen
 Search catalog	Search catalog	Katalog durchsuchen
-Done: search	Done: search	Done: suchen
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Rad: Taste   Mitte: drücken   Erneut: nächster Buchstabe
 Search this catalog	Search this catalog	Diesen Katalog durchsuchen
 More results	More results	Weitere Ergebnisse
@@ -126,7 +123,6 @@ Press again to delete	Press again to delete	Zum Löschen erneut drücken
 Server name	Server name	Servername
 Catalog URL	Catalog URL	Katalog-URL
 User name	User name	Benutzername
-Done: keep	Done: keep	Done: behalten
 Server saved	Server saved	Server gespeichert
 Server deleted	Server deleted	Server gelöscht
 Add OPDS server	Add OPDS server	OPDS-Server hinzufügen
@@ -165,8 +161,6 @@ The server's position is older.	The server's position is older.	Die Server-Posit
 Go to the server's 	Go to the server's 	Zur Server-Position 
 Upload this Q2's 	Upload this Q2's 	Q2-Position senden 
 Keep and upload 	Keep and upload 	Behalten und senden 
-%zu / %zu books	%zu / %zu books	%zu / %zu Bücher
-Books: %zu/%zu	Books: %zu/%zu	Bücher: %zu/%zu
 Copy EPUBs to /Books	Copy EPUBs to /Books	EPUBs nach /Books kopieren
 Tap title to edit search	Tap title to edit search	Titel tippen: Suche ändern
 Untitled	Untitled	Ohne Titel
@@ -181,7 +175,6 @@ List View	List View	Listenansicht
 Grid View	Grid View	Rasteransicht
 Cannot save setting	Cannot save setting	Einstellung konnte nicht gespeichert werden
 Fonts	Fonts	Schriften
-Font packs	Font packs	Schriftpakete
 Installed	Installed	Installiert
 Downloading font...	Downloading font...	Schrift wird geladen...
 Font installed	Font installed	Schrift installiert

@@ -39,6 +39,13 @@ class UiText {
     static UiText text;
     return text;
   }
+  // Another face than the theme's: the title bar's.
+  static UiText& of(Face face) {
+    static UiText texts[3];
+    UiText& text = texts[static_cast<int>(face)];
+    text.setThemeFace(face);
+    return text;
+  }
   void setThemeFace(Face face) {
     if (face == face_ && loaded_) return;
     face_ = face;
@@ -68,6 +75,19 @@ class UiText {
     return true;
   }
   bool has(uint32_t cp) { return available() && faceFor(cp) >= 0; }
+
+  // utf8, or as many of its characters as fit maxWidth with an ellipsis.
+  std::string fit(std::string utf8, int px, int maxWidth) {
+    if (width(utf8, px) <= maxWidth) return utf8;
+    while (!utf8.empty()) {
+      size_t cut = utf8.size() - 1;
+      while (cut > 0 && (static_cast<unsigned char>(utf8[cut]) & 0xC0) == 0x80) --cut;
+      utf8.erase(cut);
+      while (!utf8.empty() && utf8.back() == ' ') utf8.pop_back();
+      if (width(utf8 + "...", px) <= maxWidth) break;
+    }
+    return utf8 + "...";
+  }
 
   // Draws utf8 with its top at y (the line's top: baseline = y + ascent),
   // stopping before a glyph that would pass maxX. Returns the end x.

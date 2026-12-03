@@ -43,6 +43,10 @@ int main() {
   books::reloadUiLanguage();
   const char* english = "Reading settings";
   assert(!books::uiTranslated() && books::tr(english) == english);
+  // Rows and titles: title case, small words and numbers as they are.
+  assert(books::trTitle("Continue reading") == "Continue Reading" && books::trTitle("Streaks and goals") == "Streaks and Goals");
+  assert(books::trTitle("Daily average (7 days)") == "Daily Average (7 Days)" && books::trTitle("Go to %") == "Go to %");
+  assert(books::trTitle("v2.1.1") == "v2.1.1" && books::trTitle("12pt") == "12pt" && books::trTitle("") == "");
 
   // LANG=de with no copy of the language (the pack removed): English.
   put(data + "/config.ini", "[SYSSET]\nLANGUAGE=2\n[Q2POD]\nWHEELSENSITIVITY=50\nLANG = de \n");
@@ -62,6 +66,7 @@ int main() {
   books::reloadUiLanguage();
   assert(books::uiTranslated() && books::uiLanguageCode() == "de");
   assert(books::tr(std::string("Reading settings")) == "Lese\neinstellungen");
+  assert(books::trTitle("Reading settings") == "Lese\neinstellungen");  // a translation as it is
   assert(books::tr(std::string("Cancel")) == "Cancel");  // firmware-specific key
   assert(books::tr(std::string("Save")) == "Speichern");  // shared firmware label
   assert(books::tr(std::string("Search")) == "Suchen (Books)");

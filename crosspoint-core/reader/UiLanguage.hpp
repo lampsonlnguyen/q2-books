@@ -223,4 +223,27 @@ inline const char* tr(const char* english) {
 }
 inline std::string tr(const std::string& english) { return tr(english.c_str()); }
 
+// English in title case, as Q2 Pod's rows and titles: "Continue Reading".
+inline std::string titleCase(std::string text) {
+  for (size_t at = 0; at < text.size();) {
+    size_t end = text.find(' ', at);
+    if (end == std::string::npos) end = text.size();
+    const std::string word = text.substr(at, end - at);
+    bool small = false;
+    for (const char* w : {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "the", "to", "with"})
+      small = small || word == w;
+    const size_t first = !word.empty() && word[0] == '(' ? at + 1 : at;
+    if ((at == 0 || !small) && word.find_first_of("0123456789.") == std::string::npos && first < end)
+      text[first] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[first])));
+    at = end + 1;
+  }
+  return text;
+}
+// A row's or a title's text: translated, else in title case.
+inline std::string trTitle(const char* english) {
+  const char* text = tr(english);
+  return text == english ? titleCase(english) : text;
+}
+inline std::string trTitle(const std::string& english) { return trTitle(english.c_str()); }
+
 }  // namespace books

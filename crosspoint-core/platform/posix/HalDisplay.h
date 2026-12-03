@@ -60,6 +60,8 @@ class HalDisplay {
   static constexpr uint32_t PIXELS=uint32_t(DISPLAY_WIDTH)*DISPLAY_HEIGHT;
   const uint8_t* coverageAlpha() const {return alpha_.get();}
   const uint8_t* coverageExpect() const {return expect_.get();}
+  // Paper again, smooth text's edges and all.
+  void clearRect(int x,int y,int w,int h) const;
   void restoreCoverage(const uint8_t* alpha,const uint8_t* expect) const;
   void clearCoverage() const {if(expect_)for(uint32_t i=0;i<PIXELS;++i)expect_[i]=0;}
   // Ink share 0..255 per pixel as it would be shown now.

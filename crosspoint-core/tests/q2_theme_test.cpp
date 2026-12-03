@@ -135,6 +135,8 @@ int main() {
   assert(fb[1] == 0xffffffffu);                     // base paper
   assert(fb[40 * W + 40] == 0xffff0000u);           // zone ink
   assert(fb[50 * W + 50] == 0xff00ff00u);           // zone paper
+  const uint32_t edge = fb[32 * W + 32];            // the corner's edge: part zone, part base
+  assert(edge != 0xff00ff00u && edge != 0xffffffffu && (edge & 0xff00u) == 0xff00u);
   assert(fb[30 * W + 30] == 0xffffffffu);           // outside the rounded corner: base
   assert(fb[100 * W + 0] == 0xff111111u && fb[119 * W + 0] == 0xff222222u);  // gradient
   std::puts("Books Q2 Pod theme: PASS");

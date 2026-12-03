@@ -117,15 +117,16 @@ public:
         const uint32_t* paperRows;
         uint8_t rowCount;
     };
-    static bool insideRounded(int px,int py,const Zone& z) {
+    // How much of the pixel the zone covers, 0..255: its corners are smooth.
+    static unsigned roundedCover(int px,int py,const Zone& z) {
         const int r=z.radius;
-        if(r<=0)return true;
+        if(r<=0)return 255;
         const int lx=px-z.x,ly=py-z.y;
         const int cx=lx<r?r-1:(lx>=z.w-r?z.w-r:lx);
         const int cy=ly<r?r-1:(ly>=z.h-r?z.h-r:ly);
-        if(cx==lx||cy==ly)return true;
-        const int dx=lx-cx,dy=ly-cy;
-        return dx*dx+dy*dy<=r*r;
+        if(cx==lx||cy==ly)return 255;
+        const double d=std::hypot(lx-cx,ly-cy)-r+.5;
+        return d<=0?255:d>=1?0:static_cast<unsigned>((1-d)*255);
     }
     static bool presentThemed(const uint8_t *bw,std::size_t bytes,uint32_t *frame,std::size_t pixels,
                               uint32_t baseInk,uint32_t basePaper,const Zone* zones,std::size_t count,
@@ -145,8 +146,12 @@ public:
             for(int y=y0;y<y1;y++){
                 uint32_t rowPaper=z.paper;
                 if(z.paperRows&&z.rowCount)rowPaper=z.paperRows[std::size_t(y-z.y)*z.rowCount/std::size_t(z.h)];
-                for(int x=x0;x<x1;x++)
-                    if(insideRounded(x,y,z))frame[std::size_t(y)*Width+unsigned(x)]=blend(rowPaper,z.ink,level(x,y));
+                for(int x=x0;x<x1;x++) {
+                    const unsigned cover=roundedCover(x,y,z);
+                    uint32_t& pixel=frame[std::size_t(y)*Width+unsigned(x)];
+                    if(cover==255)pixel=blend(rowPaper,z.ink,level(x,y));
+                    else if(cover)pixel=blend(pixel&0xffffffu,rowPaper,cover);
+                }
             }
         }
         return true;

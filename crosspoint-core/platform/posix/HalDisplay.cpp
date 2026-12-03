@@ -57,6 +57,14 @@ void HalDisplay::drawCoverage(int x0,int y0,int w,int h,const uint8_t* cov,int s
     }
   }
 }
+void HalDisplay::clearRect(int x0,int y0,int w,int h) const {
+  if(!raster_||loaned_)return;
+  for(int y=std::max(0,y0);y<std::min<int>(DISPLAY_HEIGHT,y0+h);++y)
+    for(int x=std::max(0,x0);x<std::min<int>(DISPLAY_WIDTH,x0+w);++x) {
+      raster_[size_t(y)*DISPLAY_WIDTH_BYTES+unsigned(x)/8]|=static_cast<uint8_t>(0x80u>>(x&7));
+      if(expect_)expect_[size_t(y)*DISPLAY_WIDTH+unsigned(x)]=books::Q2Display::kExpectNone;
+    }
+}
 void HalDisplay::restoreCoverage(const uint8_t* alpha,const uint8_t* expect) const {
   if(!alpha||!expect||!alpha_||!expect_)return;
   std::memcpy(alpha_.get(),alpha,PIXELS);

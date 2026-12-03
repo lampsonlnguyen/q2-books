@@ -5355,7 +5355,7 @@ class CardShelf {
         books::drawChevron(display_,actionY(),books::uiMetrics().row,true);
         invertRect(0,actionY(),375,books::uiMetrics().row);
       }
-      const int y=!action.empty()?212:flowActive() || gridActive()?258:138;
+      const int y=!action.empty()?212:flowActive() || gridActive()?264:138;
       if(!notice_.empty())books::paintToast(display_,books::tr(notice_),y);
       else if(none)books::paintToast(display_,books::tr("No books yet"),y);
       return;

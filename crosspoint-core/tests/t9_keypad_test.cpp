@@ -32,7 +32,7 @@ int main() {
   // Space, case, digits.
   k.press(T9Keypad::Space, t, 24, now + 30s);
   assert(t == "pt ");
-  assert(k.label(T9Keypad::Case) == "ABC");
+  assert(k.label(T9Keypad::Case) == "ABC" && k.label(T9Keypad::Delete) == "Del" && k.label(T9Keypad::Clear) == "Clear");
   k.press(T9Keypad::Case, t, 24, now + 31s);
   assert(k.upper() && k.label(T9Keypad::Ghi) == "GHI" && k.label(T9Keypad::Case) == "abc");
   k.press(T9Keypad::Ghi, t, 24, now + 32s);

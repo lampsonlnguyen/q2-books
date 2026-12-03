@@ -103,6 +103,16 @@ static void testLook() {
   write("q2pod-theme", "\xef\xbb\xbfq2theme 1\r\naccent #C04A8A\r\naccent #nothex\r\ncolor bg #ffffff\r\nend\r\n\r\n");
   l = look("THEME=2\n");
   assert(l.light && l.page == 0xffffff && l.ink == 0x161616 && l.pick == 0xc04a8a);
+  // A page too pale for white text or too dark for black is stepped until it
+  // isn't; a colour is hex digits.
+  write("q2pod-theme", "q2theme 1\ncolor bg #606060\nend\n");
+  l = look("THEME=2\n");
+  assert(!l.light && l.page < 0x606060 && l.page > 0x303030);
+  write("q2pod-theme", "q2theme 1\ncolor bg #808080\nend\n");
+  l = look("THEME=2\n");
+  assert(l.light && l.page > 0xc0c0c0 && l.page < 0xd8d8d8);
+  write("q2pod-theme", "q2theme 1\ncolor bg #12345g\nend\n");
+  assert(look("THEME=2\n").page == 0);
   write("q2pod-theme", "q2theme 1\nend");
   assert(look("THEME=2\nACCENT=4\n").pick == 0x2a6ad8);
   // Cut short, or not a theme: refused whole.

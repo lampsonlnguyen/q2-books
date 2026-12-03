@@ -5173,8 +5173,14 @@ class CardShelf {
           drawBar(textX+52,145-up,textRight-textX-52,static_cast<int>(percent));
         }
         if(multiple) {
-          if(recentChoice_>0)drawCompactLabel(302,125-up,"<",240,HOME_NAV_MID);
-          if(recentChoice_+1<recentIndices_.size())drawCompactLabel(334,125-up,">",240,HOME_CARD_RIGHT);
+          const bool before=recentChoice_>0,after=recentChoice_+1<recentIndices_.size();
+          if(books::uiThemed()) {
+            if(before)books::drawArrow(display_,307.f,120.5f-up,-1);
+            if(after)books::drawArrow(display_,342.f,120.5f-up,1);
+          } else {
+            if(before)drawCompactLabel(300,115,"<",176,HOME_NAV_MID);
+            if(after)drawCompactLabel(337,115,">",176,HOME_CARD_RIGHT);
+          }
           if(homeSelection_==-1)books::paintSelection(display_,HOME_NAV_X,83-up,HOME_CARD_RIGHT-HOME_NAV_X,75);
         }
       } else {
@@ -5512,8 +5518,14 @@ class CardShelf {
       if(start+cell==jumpSelection_)books::paintSelection(display_,x,y,JUMP_W-4,JUMP_H-4);
       else drawField(x,y,JUMP_W-4,JUMP_H-4);
     }
-    if(start>=JUMP_PAGE)drawRowLabel(48,269,34,"<");
-    if(start+JUMP_PAGE<jumpGroups_.size())drawRowLabel(305,269,34,">");
+    const bool before=start>=JUMP_PAGE,after=start+JUMP_PAGE<jumpGroups_.size();
+    if(books::uiThemed()) {
+      if(before)books::drawArrow(display_,53.f,286.f,-1);
+      if(after)books::drawArrow(display_,310.f,286.f,1);
+    } else {
+      if(before)drawRowLabel(48,269,34,"<");
+      if(after)drawRowLabel(305,269,34,">");
+    }
   }
   void paintGrid() {
     namespace grid=books::grid;

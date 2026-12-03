@@ -131,13 +131,17 @@ inline void drawStroke(const HalDisplay& display, const float (*points)[2], int 
       if (a) display.drawCoverage(x, y, 1, 1, &a, 1);
     }
 }
-// Q2 Pod's chevron on a row that opens a page: thin on every such row, or
+// Q2 Pod's chevron, pointing right (way 1) or left (-1).
+inline void drawArrow(const HalDisplay& display, float cx, float cy, int way) {
+  const float reach = uiClassic() ? 5.5f : 8.f, half = way * reach / 2;
+  const float points[][2] = {{cx - half, cy - reach}, {cx + half, cy}, {cx - half, cy + reach}};
+  drawStroke(display, points, 3, uiClassic() ? 3.4f : 1.8f);
+}
+// The one on a row that opens a page: thin on every such row, or
 // Classic's bold one on the chosen row alone.
 inline void drawChevron(const HalDisplay& display, int y, int h, bool chosen) {
   if (!uiThemed() || (uiClassic() && !chosen)) return;
-  const float cy = y + h / 2.f, reach = uiClassic() ? 5.5f : 8.f, x = uiClassic() ? 319.5f : 322.5f;
-  const float points[][2] = {{x, cy - reach}, {x + reach, cy}, {x, cy + reach}};
-  drawStroke(display, points, 3, uiClassic() ? 3.4f : 1.8f);
+  drawArrow(display, uiClassic() ? 322.25f : 326.5f, y + h / 2.f, 1);
 }
 // Q2 Pod's tick on the row in use.
 inline void drawTick(const HalDisplay& display, int y, int h) {

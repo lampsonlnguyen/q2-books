@@ -5332,9 +5332,14 @@ class CardShelf {
       if(!notice_.empty())books::paintToast(display_,books::tr(notice_));
       return;
     }
-    // The footer strip holds notices and screen actions.
+    // The footer strip holds notices, page counts and screen actions.
+    const bool byBook=activityScreen_==ActivityScreen::ByBook;
+    const size_t rows=byBook?activityBooks_.size()
+      :optionsOpen_ && !activityOpen() && !fontManager_?size_t(OPTION_COUNT):0;
     const std::string footer=!notice_.empty()?clippedLabel(books::tr(notice_),24)
-      :!action.empty()?books::trTitle(action):none?books::tr("No books yet"):std::string();
+      :!action.empty()?books::trTitle(action):none?books::tr("No books yet")
+      :rows>visibleRows()?std::to_string((byBook?activityRow_:size_t(optionSelection_))/visibleRows()+1)+"/"+
+          std::to_string((rows+visibleRows()-1)/visibleRows()):std::string();
     if(!footer.empty()) {
       // Inset from the Q2's rounded bottom corners (MenuLayout::cornerX).
       const int lineH=renderer_.getLineHeight(1);

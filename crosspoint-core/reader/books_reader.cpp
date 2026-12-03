@@ -1674,9 +1674,10 @@ class Reader {
     } else {
       const auto count=std::to_string(searchMatches_.size())+
           (searchLimit_?"+ ":" ")+books::tr("Matches");
-      const int head=books::uiThemed()?38:53;
-      drawMenuText(L::textX(),head,count.c_str(),2);
-      if(searchRunning_)drawMenuText(203,head,"Searching...",2,356);
+      const int head=books::uiThemed()?42:53;
+      if(books::uiThemed())drawDetailText(L::textX(),head,count.c_str(),200);
+      else drawMenuText(L::textX(),head,count.c_str(),2);
+      if(searchRunning_)drawDetailText(203,head,"Searching...",356);
       else if(searchFailedSpines_)drawDetailText(203,head,"Some chapters skipped",356);
       if(searchMatches_.empty() && !searchRunning_)drawMenuText(20,117,"No matches",2);
       constexpr size_t rows=5;
@@ -1687,13 +1688,16 @@ class Reader {
         const int y=resultsTop()+static_cast<int>(row)*resultH();
         const auto title=std::string(books::tr("Chapter"))+" "+std::to_string(item.spine+1);
         const int x=books::uiThemed()?L::textX():20;
-        drawDetailText(x,y,title.c_str(),355);
+        drawDetailText(x,y+(books::uiThemed()?2:0),title.c_str(),355);
         auto& ui=books::UiText::instance();
         const int px=books::uiMetrics().barPx;
-        books::paintSecond(display_,0,y-2,375,16);
+        books::paintSecond(display_,0,y-2,375,17);
         if(!ui.available() || !drawUiText(x,y+16,ui.fit(item.snippet,px,352-x),2,354,px))
           renderer_.drawText(2,20,y+7,renderer_.truncatedText(2,item.snippet.c_str(),333).c_str());
-        if(first+row==searchSelection_)invertMenuRect(13,y-2,349,resultH()-2);
+        if(first+row==searchSelection_) {
+          invertMenuRect(13,y-2,349,resultH()-2);
+          books::paintPickQuiet(display_,x,y,355-x,15);
+        }
       }
       drawMenuText(books::uiThemed()?28:L::textX(),277,books::trTitle("New search").c_str(),2,175);
       if(searchLimit_)drawMenuText(199,277,books::trTitle("More results").c_str(),2,350);
@@ -2044,7 +2048,7 @@ class Reader {
         (void)books::logVocabulary(selected,matches.front().headword,metadata().coreMetadata.title);
       constexpr int kLines=7;
       for(size_t m=0;m<matches.size();++m) {
-        const std::string header=matches[m].headword+"  ("+matches[m].source+")";
+        const std::string header=matches[m].headword+" · "+matches[m].source;
         auto lines=popupLines(matches[m].text,kTextPopup);
         if(lines.size()>200)lines.resize(200);
         for(size_t l=0;l<lines.size() || l==0;l+=kLines) {
@@ -5505,10 +5509,10 @@ class CardShelf {
       const int x=JUMP_X+int(cell%JUMP_COLS)*JUMP_W;
       const int y=JUMP_Y-lift()+int(cell/JUMP_COLS)*JUMP_H;
       const auto& label=jumpGroups_[start+cell].label;
+      if(books::drawKey(display_,x,y,JUMP_W-4,JUMP_H-4,label,start+cell==jumpSelection_))continue;
       const auto& text=fitWidth(label,JUMP_W-14);
       drawRowLabel(x+7,y,JUMP_H-4,text.c_str());
       if(start+cell==jumpSelection_)books::paintKey(display_,x,y,JUMP_W-4,JUMP_H-4,true);
-      else if(books::uiThemed())books::paintKey(display_,x,y,JUMP_W-4,JUMP_H-4);
       else drawField(x,y,JUMP_W-4,JUMP_H-4);
     }
     const bool before=start>=JUMP_PAGE,after=start+JUMP_PAGE<jumpGroups_.size();

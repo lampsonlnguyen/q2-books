@@ -76,6 +76,7 @@ static void testLook() {
   assert(look("THEME=2\nACCENT=4\nLIGHT=1\n").pickQuiet == 0xaaaaaa && look("THEME=1\n").pickQuiet == 0xffffff);
   l = look("");
   assert(l.lit == 0xd8d8d8 && l.litInk == 0x1c1c1c);  // a grey accent's key is silver
+  assert(l.rest == 0x2c2c2e && look("LIGHT=1\n").rest == 0xe9e9ec);
   assert(l.pickTop == l.pick);                        // the lighter first line is Modern's
   // Classic's: Classic Blue's own, a grey accent's silver, flipped in Light Mode, Pink's deeper tone there.
   assert(look("THEME=1\n").lit == 0x207cde && look("THEME=1\n").pickTop == 0x007dde);
@@ -96,7 +97,7 @@ static void testLook() {
   for (const char* theme : {"THEME=0\n", "THEME=2\nLIGHT=1\n"}) {
     l = look(theme);
     assert(!l.light && l.page == 0x1e1226 && l.bar == 0x1e1226 && l.ink == 0xffffff && l.pick == 0xc04a8a && l.pickInk == 0xffffff);
-    assert(l.second == 0xb4b0b6);
+    assert(l.second == 0xb4b0b6 && l.rest == 0x443a4b);
   }
   assert(look("THEME=1\n").page == 0 && look("THEME=3\n").pick == 0x007dde);
   write("q2pod-theme", "\xef\xbb\xbfq2theme 1\r\naccent #C04A8A\r\naccent #nothex\r\ncolor bg #ffffff\r\nend\r\n\r\n");

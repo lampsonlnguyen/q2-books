@@ -218,7 +218,8 @@ inline bool drawKey(HalDisplay& display, int x, int y, int w, int h, const std::
   if (!uiThemed() || !ui.available() || !ui.drawable(label)) return false;
   int px = uiMetrics().barPx;
   while (px > 13 && ui.width(label, px) > w - 6) --px;
-  ui.draw(display, x + (w - ui.width(label, px)) / 2, y + (h - ui.lineHeight(px)) / 2, label, px, x + w);
+  const std::string text = ui.fit(label, px, w - 6);
+  ui.draw(display, x + (w - ui.width(text, px)) / 2, y + (h - ui.lineHeight(px)) / 2, text, px, x + w);
   paintKey(display, x, y, w, h, on);
   return true;
 }

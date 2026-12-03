@@ -164,7 +164,7 @@ inline Q2Look readQ2Look(const std::string& config, int hour) {
     line = mix(look.pick, 0xffffff, 12, 100);
   }
   look.ink = !look.light ? 0xffffff : classic ? 0x000000 : 0x161616;
-  look.rest = look.light ? 0xe9e9ec : 0x2c2c2e;
+  look.rest = card.page >= 0 ? flip(0x2c2c2c, look.page, look.ink) : look.light ? 0xe9e9ec : 0x2c2c2e;
 
   // A bright colour takes dark text, a grey the row's own ink, any other white.
   const bool bright = luma(look.pick) > 160;

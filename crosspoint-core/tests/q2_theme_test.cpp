@@ -42,12 +42,12 @@ static void testLook() {
   assert(!l.classic() && !l.rounded && l.page == 0 && l.bar == 0 && l.pick == 0x2a6ad8 && l.pickInk == 0xffffff);
   assert(look("THEME=2\nROUNDED=1\n").rounded && !look("THEME=0\nROUNDED=0\n").rounded);
   l = look("THEME=2\nACCENT=4\nLIGHT=1\n");
-  assert(l.page == 0xf4f4f4 && l.bar == 0xdedede && l.pick == 0x2a6ad8);
+  assert(l.page == 0xf4f4f4 && l.bar == 0xdedede && l.pick == 0x2a6ad8 && l.pickTop == 0x447cdd);
   for (const char* theme : {"THEME=1\n", "THEME=3\n"}) {
     l = look(theme);
-    assert(l.classic() && !l.rounded && l.page == 0 && l.bar == 0x1c1c1c && l.barLine == 0x333333 && l.pick == 0x008ade);
+    assert(l.classic() && !l.rounded && l.page == 0 && l.bar == 0x1c1c1c && l.barLine == 0x333333 && l.pick == 0x007dde);
     l = look(std::string(theme) + "LIGHT=1\nROUNDED=1\n");
-    assert(!l.rounded && l.page == 0xffffff && l.ink == 0 && l.bar == 0xcecbce && l.pick == 0x008ade && l.pickInk == 0xffffff);
+    assert(!l.rounded && l.page == 0xffffff && l.ink == 0 && l.bar == 0xcecbce && l.pick == 0x007dde && l.pickInk == 0xffffff);
     l = look(std::string(theme) + "CLASSIC_LIGHT_ACCENT=0\nLIGHT=1\n");
     assert(l.pick == 0x424242 && l.pickInk == 0xffffff);  // Classic's band is the same in both halves
   }
@@ -63,7 +63,7 @@ static void testLook() {
     const std::string n = "=" + std::to_string(a) + "\n";
     assert(look("THEME=0\nMINIMAL_ACCENT" + n).pick == accents[a == 9 ? 0 : a]);
     assert(look("THEME=2\nACCENT" + n).pick == accents[a == 9 || a == 7 ? 0 : a]);
-    assert(look("THEME=1\nCLASSIC_LIGHT_ACCENT" + n).pick == (a == 9 || a == 7 ? 0x008ade : accents[a]));
+    assert(look("THEME=1\nCLASSIC_LIGHT_ACCENT" + n).pick == (a == 9 || a == 7 ? 0x007dde : accents[a]));
     assert(look("THEME=2\nMINIMAL_ACCENT" + n).pick == 0x424242);
   }
   assert(look("THEME=2\nACCENT=11\n").pick == 0x424242);
@@ -76,6 +76,19 @@ static void testLook() {
   assert(look("THEME=2\nACCENT=4\nLIGHT=1\n").pickQuiet == 0xaaaaaa && look("THEME=1\n").pickQuiet == 0xffffff);
   l = look("");
   assert(l.lit == 0xd8d8d8 && l.litInk == 0x1c1c1c);  // a grey accent's key is silver
+  assert(l.pickTop == l.pick);                        // the lighter first line is Modern's
+  // Classic's: Classic Blue's own, a grey accent's silver, flipped in Light Mode, Pink's deeper tone there.
+  assert(look("THEME=1\n").lit == 0x207cde && look("THEME=1\n").pickTop == 0x007dde);
+  assert(look("THEME=3\nCLASSIC_LIGHT_ACCENT=1\n").lit == 0xff1448);
+  assert(look("THEME=1\nCLASSIC_LIGHT_ACCENT=0\n").lit == 0xd8d8d8);
+  l = look("THEME=1\nCLASSIC_LIGHT_ACCENT=0\nLIGHT=1\n");
+  assert(l.lit == 0x272727 && l.litInk == 0xffffff);
+  l = look("THEME=1\nCLASSIC_LIGHT_ACCENT=10\nLIGHT=1\n");
+  assert(l.pick == 0xffbbdd && l.pickInk == 0x171717 && l.lit == 0xc96396 && l.litInk == 0xffffff);
+  assert(look("THEME=1\nCLASSIC_LIGHT_ACCENT=10\n").lit == 0xffb6de);
+  // A row's second line, and a caption.
+  assert(look("").second == 0xaaaaaa && look("").quiet == 0x8c8c8c && look("LIGHT=1\n").second == 0x606060);
+  assert(look("THEME=1\n").quiet == 0x8a8a8a && look("THEME=1\n").second == 0x949294 && look("THEME=1\nLIGHT=1\n").second == 0x6b6d6b);
 
   // A card theme, under Minimal and Modern.
   const std::string aubergine = "q2theme 1\nname Aubergine\naccent #c04a8a\ncolor bg #1e1226\nend\n";
@@ -83,8 +96,9 @@ static void testLook() {
   for (const char* theme : {"THEME=0\n", "THEME=2\nLIGHT=1\n"}) {
     l = look(theme);
     assert(!l.light && l.page == 0x1e1226 && l.bar == 0x1e1226 && l.ink == 0xffffff && l.pick == 0xc04a8a && l.pickInk == 0xffffff);
+    assert(l.second == 0xb4b0b6);
   }
-  assert(look("THEME=1\n").page == 0 && look("THEME=3\n").pick == 0x008ade);
+  assert(look("THEME=1\n").page == 0 && look("THEME=3\n").pick == 0x007dde);
   write("q2pod-theme", "\xef\xbb\xbfq2theme 1\r\naccent #C04A8A\r\naccent #nothex\r\ncolor bg #ffffff\r\nend\r\n\r\n");
   l = look("THEME=2\n");
   assert(l.light && l.page == 0xffffff && l.ink == 0x161616 && l.pick == 0xc04a8a);

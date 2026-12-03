@@ -23,10 +23,12 @@ struct Q2Look {
   bool light = false;    // the light half
   bool rounded = true;   // Corners: the chosen row is a pill
   bool clock24 = true;
-  uint32_t page = 0, ink = 0xffffff, quiet = 0x8c8c8c;  // quiet: a row's second line, an unchosen value
+  uint32_t page = 0, ink = 0xffffff;
+  uint32_t quiet = 0x8c8c8c, second = 0xaaaaaa;         // a caption; a row's second line
   uint32_t rest = 0x2c2c2e;                             // an unchosen key, a bar's empty part
   uint32_t bar = 0, barLine = 0;                        // the title bar, and its last row of pixels
   uint32_t pick = 0x424242, pickInk = 0xffffff;         // the chosen row
+  uint32_t pickTop = 0x424242;                          // its first line: Modern's is lighter
   uint32_t pickQuiet = 0xaaaaaa;                        // its second line
   uint32_t lit = 0xd8d8d8, litInk = 0x1c1c1c;           // the chosen key, a bar's full part
   bool classic() const { return theme == Classic || theme == ClassicModern; }
@@ -47,6 +49,12 @@ inline uint32_t flip(uint32_t c, uint32_t page, uint32_t ink) {
     out |= static_cast<uint32_t>(channel(page, s) + channel(c, s) * (channel(ink, s) - channel(page, s)) / 255) << s;
   return out;
 }
+inline uint32_t mix(uint32_t from, uint32_t to, int part, int whole) {
+  uint32_t out = 0;
+  for (int s = 0; s < 24; s += 8)
+    out |= static_cast<uint32_t>((channel(from, s) * (whole - part) + channel(to, s) * part) / whole) << s;
+  return out;
+}
 // c stepped toward black or white until its luminance is at most, or at least, limit/10000.
 inline uint32_t readable(uint32_t c, uint32_t to, uint32_t limit) {
   for (;;) {
@@ -57,10 +65,7 @@ inline uint32_t readable(uint32_t c, uint32_t to, uint32_t limit) {
       lum += weight[k] * (v * v * (1020 + v) / 1275);
     }
     if (to ? lum >= limit * 255 * 255 : lum <= limit * 255 * 255) return c;
-    uint32_t next = 0;
-    for (int s = 0; s < 24; s += 8)
-      next |= static_cast<uint32_t>((channel(c, s) * 15 + channel(to, s)) / 16) << s;
-    c = next;
+    c = mix(c, to, 1, 16);
   }
 }
 // The number of |key|, 1 to 3 digits and below |count|; else |fallback|.
@@ -117,17 +122,33 @@ inline Q2Look readQ2Look(const std::string& config, int hour) {
   look.rounded = !classic && value(config, "IPOD", "ROUNDED", 2, look.theme == Q2Look::Minimal) == 1;
   look.clock24 = value(config, "SYSSET", "TIME24H", 2, 1) == 1;
 
-  // Graphite, Crimson, Tidal, Champagne, Cobalt, Tangerine, Plum, Ivory,
-  // Green, Classic Blue, Pink: each theme's own key offers some of them.
-  constexpr uint32_t accents[] = {0x424242, 0xe8123f, 0x13838d, 0x8c732c, 0x2a6ad8, 0xc45400,
-                                  0x903868, 0xeeeeec, 0x647f34, 0x2a6ad8, 0xffbbdd};
+  // Each theme's own key offers some of them. The chosen row (Ivory's card,
+  // Classic Blue's flat), its first line under Modern, and what is on under
+  // Classic.
+  struct Accent {
+    uint32_t tone, line, on;
+  };
+  constexpr Accent accents[] = {
+      {0x424242, 0x555555, 0xd8d8d8},  // Graphite
+      {0xe8123f, 0xeb2f56, 0xff1448},  // Crimson
+      {0x13838d, 0x30929b, 0x30929b},  // Tidal
+      {0x8c732c, 0x9a8446, 0x9a8446},  // Champagne
+      {0x2a6ad8, 0x447cdd, 0x447cdd},  // Cobalt
+      {0xc45400, 0xcb681e, 0xcb681e},  // Tangerine
+      {0x903868, 0x9d4f7a, 0x9d4f7a},  // Plum
+      {0xeeeeec, 0xeeeeec, 0xd8d8d8},  // Ivory
+      {0x647f34, 0x778e4c, 0x778e4c},  // Green
+      {0x007dde, 0x007dde, 0x207cde},  // Classic Blue
+      {0xffbbdd, 0xffbbdd, 0xffb6de},  // Pink
+  };
   constexpr int ivory = 7, classicBlue = 9;
   const char* key = classic ? "CLASSIC_LIGHT_ACCENT" : modern ? "ACCENT" : "MINIMAL_ACCENT";
   const unsigned offered = classic ? 0x77f : modern ? 0x57f : 0x5ff;
   const int fallback = classic ? classicBlue : 0;
   int accent = value(config, "IPOD", key, static_cast<int>(std::size(accents)), fallback);
   if (!(offered >> accent & 1u)) accent = fallback;
-  look.pick = accents[accent];
+  look.pick = accents[accent].tone;
+  uint32_t line = accents[accent].line;
 
   CardTheme card;
   if (!classic) {
@@ -138,10 +159,12 @@ inline Q2Look readQ2Look(const std::string& config, int hour) {
   look.page = !look.light ? 0x000000 : classic ? 0xffffff : 0xf4f4f4;
   if (card.page >= 0)
     look.page = readable(static_cast<uint32_t>(card.page), look.light ? 0xffffff : 0, look.light ? 5830 : 700);
-  if (card.accent >= 0) look.pick = readable(static_cast<uint32_t>(card.accent), 0, 2900), accent = -1;
+  if (card.accent >= 0) {
+    look.pick = readable(static_cast<uint32_t>(card.accent), 0, 2900), accent = -1;
+    line = mix(look.pick, 0xffffff, 12, 100);
+  }
   look.ink = !look.light ? 0xffffff : classic ? 0x000000 : 0x161616;
   look.rest = look.light ? 0xe9e9ec : 0x2c2c2e;
-  if (classic && accent == classicBlue) look.pick = 0x008ade;
 
   // A bright colour takes dark text, a grey the row's own ink, any other white.
   const bool bright = luma(look.pick) > 160;
@@ -149,19 +172,26 @@ inline Q2Look readQ2Look(const std::string& config, int hour) {
   look.lit = neutral(look.pick) ? flip(0xd8d8d8, look.page, look.ink) : look.pick;
   look.litInk = luma(look.lit) > 160 ? 0x1c1c1c : 0xffffff;
   if (classic) {
-    look.quiet = look.light ? 0x6b6d6b : 0x949294;
+    // Pink is too pale on a light page.
+    look.lit = flip(look.light && bright ? 0xc96396 : accents[accent].on, look.page, look.ink);
+    look.litInk = luma(look.lit) > 160 ? 0x1c1c1c : 0xffffff;
+    look.pickTop = look.pick;
+    look.quiet = look.light ? 0x6b6d6b : 0x8a8a8a;
+    look.second = look.light ? 0x6b6d6b : 0x949294;
     look.bar = look.light ? 0xcecbce : 0x1c1c1c;  // the middle of Q2 Pod's, flat
     look.barLine = look.light ? 0x5a595a : 0x333333;
     look.pickQuiet = look.pickInk;
     return look;
   }
   look.quiet = flip(modern ? 0xaaaaaa : 0x8c8c8c, look.page, look.ink);
+  look.second = flip(0xaaaaaa, look.page, look.ink);
   look.bar = look.barLine = modern && look.light && card.page < 0 ? 0xdedede : look.page;
   look.pickQuiet = accent == ivory    ? flip(0x484848, look.page, look.ink)
                    : bright            ? look.pickInk
-                   : neutral(look.pick) ? flip(0xaaaaaa, look.page, look.ink)
+                   : neutral(look.pick) ? look.second
                                         : 0xaaaaaa;
   look.pick = flip(look.pick, look.page, look.ink);
+  look.pickTop = modern ? flip(line, look.page, look.ink) : look.pick;
   if (accent == ivory) look.pickInk = flip(0x171717, look.page, look.ink);
   return look;
 }

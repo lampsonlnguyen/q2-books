@@ -83,6 +83,14 @@ inline std::string utf8Lower(const std::string& s) {
   }
   return out;
 }
+inline std::string utf8Upper(const std::string& s) {
+  std::string out;
+  for (size_t i = 0; i < s.size();) {
+    const uint32_t c = utf8case::next(s, i);
+    utf8case::put(out, (c & 0x80000000u) ? c : upperCodepoint(c));
+  }
+  return out;
+}
 // First letter upper, the rest as given ("đà lạt" -> "Đà lạt").
 inline std::string utf8CapitalizeFirst(const std::string& s) {
   if (s.empty()) return s;

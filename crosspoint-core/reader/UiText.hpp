@@ -56,11 +56,11 @@ class UiText {
     return !faces_.empty();
   }
 
-  // Advance width of utf8 at px.
-  int width(const std::string& utf8, int px) {
+  // Advance width of utf8 at px, its letters |track| px further apart.
+  int width(const std::string& utf8, int px, int track = 0) {
     int w = 0;
-    forEachGlyph(utf8, px, [&](const Glyph& g, int) { w += g.advance; return true; });
-    return w;
+    forEachGlyph(utf8, px, [&](const Glyph& g, int) { w += g.advance + track; return true; });
+    return w ? w - track : 0;
   }
   int ascent(int px) { return metrics(px).ascent; }
   int lineHeight(int px) { return metrics(px).height; }
@@ -77,27 +77,61 @@ class UiText {
   bool has(uint32_t cp) { return available() && faceFor(cp) >= 0; }
 
   // utf8, or as many of its characters as fit maxWidth with an ellipsis.
-  std::string fit(std::string utf8, int px, int maxWidth) {
-    if (width(utf8, px) <= maxWidth) return utf8;
+  std::string fit(std::string utf8, int px, int maxWidth, int track = 0) {
+    if (width(utf8, px, track) <= maxWidth) return utf8;
+    static const std::string ellipsis = "\u2026";
     while (!utf8.empty()) {
       size_t cut = utf8.size() - 1;
       while (cut > 0 && (static_cast<unsigned char>(utf8[cut]) & 0xC0) == 0x80) --cut;
       utf8.erase(cut);
       while (!utf8.empty() && utf8.back() == ' ') utf8.pop_back();
-      if (width(utf8 + "...", px) <= maxWidth) break;
+      if (width(utf8 + ellipsis, px, track) <= maxWidth) break;
     }
-    return utf8 + "...";
+    return utf8 + ellipsis;
+  }
+  // utf8 in lines of at most maxWidth, broken at spaces where it has them.
+  std::vector<std::string> wrap(const std::string& utf8, int px, int maxWidth) {
+    std::vector<std::string> lines;
+    std::string line;
+    size_t at = 0, space = std::string::npos;
+    while (at < utf8.size()) {
+      const size_t begin = at++;
+      while (at < utf8.size() && (static_cast<unsigned char>(utf8[at]) & 0xc0) == 0x80) ++at;
+      const auto cp = utf8.substr(begin, at - begin);
+      if (cp == "\n") {
+        if (!line.empty()) lines.push_back(line);
+        line.clear();
+        space = std::string::npos;
+        continue;
+      }
+      if (cp == " " && line.empty()) continue;
+      if (!line.empty() && cp != " " && width(line + cp, px) > maxWidth) {
+        if (space != std::string::npos) {
+          lines.push_back(line.substr(0, space));
+          line.erase(0, space + 1);
+        } else {
+          lines.push_back(line);
+          line.clear();
+        }
+        space = std::string::npos;
+      }
+      if (cp == " " && line.empty()) continue;
+      if (cp == " ") space = line.size();
+      line += cp;
+    }
+    if (!line.empty()) lines.push_back(line);
+    return lines;
   }
 
   // Draws utf8 with its top at y (the line's top: baseline = y + ascent),
   // stopping before a glyph that would pass maxX. Returns the end x.
-  int draw(const HalDisplay& display, int x, int top, const std::string& utf8, int px, int maxX) {
+  int draw(const HalDisplay& display, int x, int top, const std::string& utf8, int px, int maxX, int track = 0) {
     const int baseline = top + ascent(px);
     forEachGlyph(utf8, px, [&](const Glyph& g, int) {
       if (x + g.advance > maxX + 1) return false;
       if (!g.pixels.empty())
         display.drawCoverage(x + g.left, baseline - g.top, g.width, g.height, g.pixels.data(), g.width);
-      x += g.advance;
+      x += g.advance + track;
       return true;
     });
     return x;
@@ -208,7 +242,9 @@ class UiText {
           FT_Load_Char(face, cp, FT_LOAD_RENDER | FT_LOAD_TARGET_LIGHT) == 0) {
         const FT_GlyphSlot slot = face->glyph;
         const FT_Bitmap& bm = slot->bitmap;
-        g.advance = static_cast<int>((slot->advance.x + 32) >> 6);
+        // As Q2 Pod's: the exact advance to the nearest pixel. advance.x is
+        // already rounded, up from many a half.
+        g.advance = static_cast<int>((slot->linearHoriAdvance + 0x8000) >> 16);
         g.left = slot->bitmap_left;
         g.top = slot->bitmap_top;
         if (bm.pixel_mode == FT_PIXEL_MODE_GRAY && bm.width > 0 && bm.rows > 0) {

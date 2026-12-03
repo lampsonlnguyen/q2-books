@@ -51,6 +51,18 @@ int main() {
   const int w15 = ui.width("Reading settings", 15), w24 = ui.width("Reading settings", 24);
   assert(w15 > 60 && w24 > w15 && w24 < 260);
 
+  // Cut with an ellipsis, spaced letters, and lines broken at spaces.
+  const std::string cut = ui.fit("Reading settings", 24, 100);
+  assert(cut.size() > 3 && cut.compare(cut.size() - 3, 3, "\u2026") == 0 && ui.width(cut, 24) <= 100);
+  assert(ui.fit("Reading", 24, w24) == "Reading");
+  assert(ui.width("abc", 20, 2) == ui.width("abc", 20) + 4 && ui.width("", 20, 2) == 0);
+  // As wide as Q2 Pod's: 19.4 px is 19, though hinting makes it 19.5.
+  assert(ui.width("G", 28) == 19);
+  const auto lines = ui.wrap("one two three\nfour", 20, ui.width("one two", 20));
+  assert((lines == std::vector<std::string>{"one two", "three", "four"}));
+  assert((ui.wrap("đđđ", 20, ui.width("đ", 20)) == std::vector<std::string>{"đ", "đ", "đ"}));
+  assert(ui.wrap("  ", 20, 100).empty());
+
   // Coverage: Latin and Vietnamese yes; CJK not in these faces, so the
   // caller falls back rather than drawing boxes.
   assert(ui.drawable("Nguyễn Thị Minh") && ui.has('A'));

@@ -27,6 +27,7 @@ struct Q2Look {
   uint32_t rest = 0x2c2c2e;                             // an unchosen key, a bar's empty part
   uint32_t bar = 0, barLine = 0;                        // the title bar, and its last row of pixels
   uint32_t pick = 0x424242, pickInk = 0xffffff;         // the chosen row
+  uint32_t pickQuiet = 0xaaaaaa;                        // its second line
   uint32_t lit = 0xd8d8d8, litInk = 0x1c1c1c;           // the chosen key, a bar's full part
   bool classic() const { return theme == Classic || theme == ClassicModern; }
 };
@@ -151,10 +152,15 @@ inline Q2Look readQ2Look(const std::string& config, int hour) {
     look.quiet = look.light ? 0x6b6d6b : 0x949294;
     look.bar = look.light ? 0xcecbce : 0x1c1c1c;  // the middle of Q2 Pod's, flat
     look.barLine = look.light ? 0x5a595a : 0x333333;
+    look.pickQuiet = look.pickInk;
     return look;
   }
   look.quiet = flip(modern ? 0xaaaaaa : 0x8c8c8c, look.page, look.ink);
   look.bar = look.barLine = modern && look.light && card.page < 0 ? 0xdedede : look.page;
+  look.pickQuiet = accent == ivory    ? flip(0x484848, look.page, look.ink)
+                   : bright            ? look.pickInk
+                   : neutral(look.pick) ? flip(0xaaaaaa, look.page, look.ink)
+                                        : 0xaaaaaa;
   look.pick = flip(look.pick, look.page, look.ink);
   if (accent == ivory) look.pickInk = flip(0x171717, look.page, look.ink);
   return look;

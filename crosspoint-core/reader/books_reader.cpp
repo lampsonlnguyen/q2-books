@@ -4561,6 +4561,7 @@ class CardShelf {
     const int x=books::uiMetrics().textX,right=into && books::uiThemed()?306:352;
     auto& ui=books::UiText::instance();
     const bool drawable=ui.available() && ui.drawable(rawTitle) && (detail.empty() || ui.drawable(detail));
+    int detailY=0,detailH=0;
     if(drawable && books::uiThemed() && !tallRows()) {
       const int top=y+(height-ui.lineHeight(shelfRowPx()))/2,width=ui.width(detail,shelfRowPx());
       ui.draw(display_,x,top,ui.fit(rawTitle,shelfRowPx(),right-x-(width?width+12:0)),shelfRowPx(),right);
@@ -4569,12 +4570,14 @@ class CardShelf {
     } else if(drawable) {
       auto& small=smallText();
       const int rowPx=detail.empty() || books::uiThemed()?shelfRowPx():20;
-      const int titleH=ui.lineHeight(rowPx),detailH=detail.empty()?0:small.lineHeight(shelfSmallPx());
+      const int titleH=ui.lineHeight(rowPx);
+      detailH=detail.empty()?0:small.lineHeight(shelfSmallPx());
       const int top=y+(height-titleH-detailH)/2;
+      detailY=top+titleH;
       ui.draw(display_,x,top,ui.fit(rawTitle,rowPx,right-x),rowPx,right);
       if(detailH) {
-        small.draw(display_,x,top+titleH,small.fit(detail,shelfSmallPx(),right-x),shelfSmallPx(),right);
-        books::paintQuiet(display_,x,top+titleH,right-x,detailH);
+        small.draw(display_,x,detailY,small.fit(detail,shelfSmallPx(),right-x),shelfSmallPx(),right);
+        books::paintQuiet(display_,x,detailY,right-x,detailH);
       }
     } else {
       const std::string title=fitWidth(rawTitle,right-x);
@@ -4591,6 +4594,7 @@ class CardShelf {
     }
     if(into)books::drawChevron(display_,y,height,active);
     if(active)invertRect(12,y,350,height);
+    if(active && detailH)books::paintPickQuiet(display_,x,detailY,right-x,detailH);
   }
   void drawRowLabel(int x,int y,int height,const char* label,bool black=true) {
     if(black) {

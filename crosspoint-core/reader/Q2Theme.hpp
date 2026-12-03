@@ -110,6 +110,10 @@ inline HalDisplay::ColorZone uiZone(int x, int y, int w, int h, uint32_t ink, ui
 inline void paintQuiet(HalDisplay& display, int x, int y, int w, int h) {
   if (uiThemed()) display.addZone(uiZone(x, y, w, h, q2Look().quiet, q2Look().page));
 }
+// The chosen row's second line, over its paintSelection.
+inline void paintPickQuiet(HalDisplay& display, int x, int y, int w, int h) {
+  if (uiThemed()) display.addZone(uiZone(x, y, w, h, q2Look().pickQuiet, q2Look().pick));
+}
 // A stroked line through |points| (x, y pairs), smooth as text.
 inline void drawStroke(const HalDisplay& display, const float (*points)[2], int count, float width) {
   float x0 = points[0][0], x1 = x0, y0 = points[0][1], y1 = y0;

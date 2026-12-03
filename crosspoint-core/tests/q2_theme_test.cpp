@@ -68,8 +68,12 @@ static void testLook() {
   }
   assert(look("THEME=2\nACCENT=11\n").pick == 0x424242);
   l = look("THEME=2\nACCENT=10\n");  // Pink: dark text on it
-  assert(l.pickInk == 0x171717 && l.lit == 0xffbbdd && l.litInk == 0x1c1c1c);
-  assert(look("MINIMAL_ACCENT=7\n").pickInk == 0x171717);  // Ivory too
+  assert(l.pickInk == 0x171717 && l.pickQuiet == 0x171717 && l.lit == 0xffbbdd && l.litInk == 0x1c1c1c);
+  l = look("MINIMAL_ACCENT=7\n");  // Ivory too, its second line lighter
+  assert(l.pickInk == 0x171717 && l.pickQuiet == 0x484848);
+  // The chosen row's second line: grey, flipped with a grey row; the row's ink on Classic's band.
+  assert(look("").pickQuiet == 0xaaaaaa && look("LIGHT=1\n").pickQuiet == 0x606060);
+  assert(look("THEME=2\nACCENT=4\nLIGHT=1\n").pickQuiet == 0xaaaaaa && look("THEME=1\n").pickQuiet == 0xffffff);
   l = look("");
   assert(l.lit == 0xd8d8d8 && l.litInk == 0x1c1c1c);  // a grey accent's key is silver
 

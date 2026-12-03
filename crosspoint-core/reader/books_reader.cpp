@@ -1429,17 +1429,24 @@ class Reader {
     typographyNotice_="Remote position applied";
     return true;
   }
-  // The choice: the two positions, then what to do. |choice| 0 takes the
-  // server's position, 1 keeps (and uploads) this Q2's, 2 cancels.
+  // The box of a pop-up, cleared for its text.
+  void paintPopup(int x,int y,int w,int h) {
+    renderer_.fillRect(x,y,w,h,true);
+    display_.clearRect(x+2,y+2,w-4,h-4);
+    books::paintPanel(display_,x,y,w,h,2);
+  }
+  // A pop-up's line, in the fallback font when the UI faces can't draw it.
+  void drawPopupText(int x,int y,const std::string& text) {
+    if(!drawUiText(x,y+4,fitMenuText(text,332),2,354))renderer_.drawText(2,x,y,text.c_str());
+  }
+  // The choice: the two positions, then what to do. |choice| 0 cancels, 1
+  // takes the server's position, 2 keeps (and uploads) this Q2's.
   void showSyncConflict(int choice) {
     const auto& c=syncConflict_;
     renderer_.clearScreen(0xff);
     applyMenuPalette();
-    renderer_.fillRect(10,40,355,236,true);
-    renderer_.fillRect(12,42,351,232,false);
-    books::paintFrame(display_,10,40,355,236,2);
+    paintPopup(10,40,355,236);
     drawMenuText(22,52,"Reading positions differ");
-    renderer_.fillRect(18,71,337,1,true);
     const int server=static_cast<int>(c.remote.percentage*100.f+0.5f);
     const int here=static_cast<int>(c.local*100.f+0.5f);
     std::string line=std::string(books::tr("This Q2: "))+std::to_string(here)+"%";
@@ -1450,14 +1457,14 @@ class Reader {
     drawMenuText(22,124,c.kind==books::SyncConflict::ServerAhead?
         "Another device read further.":"The server's position is older.",1);
     const std::string options[3]={
+      books::tr("Cancel"),
       std::string(books::tr("Go to the server's "))+std::to_string(server)+"%",
       std::string(books::tr(c.kind==books::SyncConflict::ServerAhead?"Upload this Q2's ":"Keep and upload "))+
-          std::to_string(here)+"%",
-      books::tr("Cancel")};
+          std::to_string(here)+"%"};
     for(int i=0;i<3;++i) {
       const int y=146+i*36;
       drawMenuText(26,y+8,options[i].c_str());
-      if(i==choice)invertMenuRect(18,y,339,32);
+      if(i==choice)books::paintPopupRow(display_,18,y,339,32);
     }
     display_.displayBuffer();
   }
@@ -1562,10 +1569,8 @@ class Reader {
   void showFootnotePopup(const std::string& href) {
     std::string note=footnotePreview(href);
     render();
-    renderer_.fillRect(10,58,355,250,true);
-    renderer_.fillRect(12,60,351,246,false);
-    books::paintFrame(display_,10,58,355,250,2);
-    renderer_.drawText(2,20,70,books::tr("Footnote"));
+    paintPopup(10,58,355,250);
+    drawPopupText(20,70,books::tr("Footnote"));
     if(note.empty())note="Preview unavailable.";
     size_t cursor=0;
     for(int line=0;line<9 && cursor<note.size();++line) {
@@ -1574,8 +1579,9 @@ class Reader {
         const size_t space=note.rfind(' ',end);
         if(space!=std::string::npos && space>cursor)end=space;
       }
-      renderer_.drawText(2,20,101+line*19,
-          clippedLabel(note.substr(cursor,end-cursor),42).c_str());
+      const auto text=clippedLabel(note.substr(cursor,end-cursor),42);
+      if(!drawUiText(20,104+line*21,text,1,354,books::uiMetrics().detailPx))
+        renderer_.drawText(2,20,101+line*19,text.c_str());
       cursor=end;
       while(cursor<note.size() && note[cursor]==' ')++cursor;
     }
@@ -1593,22 +1599,18 @@ class Reader {
     return false;
   }
   void showLinksMenu(int selected) {
-    render();
-    renderer_.fillRect(10,38,355,258,true);
-    renderer_.fillRect(12,40,351,254,false);
-    books::paintFrame(display_,10,38,355,258,2);
-    drawMenuText(22,48,"Links and footnotes");
+    using L=books::MenuLayout;
+    paintListBar("Links and footnotes");
     const auto links=pageLinks();
-    if(links.empty())drawMenuText(22,118,"No links on this page",1);
-    for(int row=0;row<8;++row) {
-      const int index=(selected/8)*8+row;
-      if(index>=static_cast<int>(links.size()))break;
-      const int y=76+row*24;
-      const auto label=clippedLabel(
-          std::to_string(index+1)+". "+links[index],48);
-      drawMenuText(23,y,label.c_str());
-      if(index==selected)invertMenuRect(18,y-3,337,21);
+    const int count=static_cast<int>(links.size()),first=L::first(selected,count);
+    if(links.empty())drawMenuText(L::textX(),L::textTop(L::rowY(0),16),"No links on this page");
+    for(int row=0;row<L::rows() && first+row<count;++row) {
+      const int index=first+row,y=L::rowY(row);
+      const auto label=std::to_string(index+1)+". "+links[index];
+      drawMenuText(L::textX(),L::textTop(y,16),fitMenuText(label,L::valueRight()-L::textX()).c_str());
+      if(index==selected)invertMenuRect(0,y,L::kWidth,L::rowH());
     }
+    books::paintScroll(display_,first,L::rows(),count,L::barH());
     display_.displayBuffer();
   }
   const std::vector<books::Highlight>& highlights() {
@@ -1631,46 +1633,62 @@ class Reader {
   bool searchOpen() const {return searchMode_!=SearchMode::None;}
   bool searchRunning() const {return searchRunning_;}
   bool searchPreview() const {return searchOrigin_.has_value();}
+  // The matches' rows: from here down, five of this height.
+  static int resultsTop() {return books::uiThemed()?62:78;}
+  static int resultH() {return books::uiThemed()?40:36;}
   void showBookSearch() {
     using L=books::MenuLayout;
     constexpr int keyX=14,keyY=105,keyW=86,keyH=39;
     paintListBar("Find in book");
     if(searchMode_==SearchMode::Query) {
-      renderer_.drawRect(14,57,347,29,true);
-      renderer_.drawText(2,20,54,renderer_.truncatedText(2,bookQuery_.c_str(),333).c_str());
+      drawField(14,57,347,29);
+      if(!drawUiText(22,63,fitMenuText(bookQuery_,330),2,354))
+        renderer_.drawText(2,20,54,renderer_.truncatedText(2,bookQuery_.c_str(),333).c_str());
       for(int key=0;key<books::kT9Keys;++key) {
         const int x=keyX+(key%4)*keyW,y=keyY+(key/4)*keyH;
-        renderer_.drawRect(x,y,keyW-2,keyH-2,true);
-        drawMenuText(x+7,y+9,bookKeypad_.label(key).c_str(),2,x+keyW-6);
+        drawField(x,y,keyW-2,keyH-2);
+        const auto name=bookKeypad_.label(key);
+        const int left=books::uiThemed()?(keyW-2-menuTextWidth(name.c_str(),2))/2:7;
+        drawMenuText(x+left,y+(books::uiThemed()?(keyH-18)/2:9),name.c_str(),2,x+keyW-2);
         if(key==bookKey_)invertMenuRect(x,y,keyW-2,keyH-2);
       }
     } else {
       const auto count=std::to_string(searchMatches_.size())+
           (searchLimit_?"+ ":" ")+books::tr("Matches");
-      drawMenuText(20,53,count.c_str(),2);
-      if(searchRunning_)drawMenuText(203,53,"Searching...",2,356);
-      else if(searchFailedSpines_)drawMenuText(203,53,"Some chapters skipped",1,356);
+      const int head=books::uiThemed()?38:53;
+      drawMenuText(L::textX(),head,count.c_str(),2);
+      if(searchRunning_)drawMenuText(203,head,"Searching...",2,356);
+      else if(searchFailedSpines_)drawMenuText(203,head,"Some chapters skipped",1,356);
       if(searchMatches_.empty() && !searchRunning_)drawMenuText(20,117,"No matches",2);
       constexpr size_t rows=5;
       const size_t last=searchMatches_.empty()?0:searchMatches_.size()-1;
       const size_t first=(std::min(searchSelection_,last)/rows)*rows;
       for(size_t row=0;row<rows && first+row<searchMatches_.size();++row) {
         const auto& item=searchMatches_[first+row];
-        const int y=78+static_cast<int>(row)*36;
+        const int y=resultsTop()+static_cast<int>(row)*resultH();
         const auto title=std::string(books::tr("Chapter"))+" "+std::to_string(item.spine+1);
-        drawMenuText(20,y,title.c_str(),1,355);
-        const auto label=renderer_.truncatedText(2,item.snippet.c_str(),333);
-        renderer_.drawText(2,20,y+7,label.c_str());
-        if(first+row==searchSelection_)invertMenuRect(13,y-2,349,34);
+        const int x=books::uiThemed()?L::textX():20;
+        drawMenuText(x,y,title.c_str(),1,355);
+        auto& ui=books::UiText::instance();
+        const int px=books::uiMetrics().barPx;
+        if(books::uiThemed())books::paintQuiet(display_,0,y-2,375,14);
+        if(!ui.available() || !drawUiText(x,y+16,ui.fit(item.snippet,px,352-x),2,354,px))
+          renderer_.drawText(2,20,y+7,renderer_.truncatedText(2,item.snippet.c_str(),333).c_str());
+        if(first+row==searchSelection_)invertMenuRect(13,y-2,349,resultH()-2);
       }
-      drawMenuText(L::kTextX,277,"New search",2,175);
-      if(searchLimit_)drawMenuText(193,277,"More results",2,350);
+      drawMenuText(books::uiThemed()?28:L::textX(),277,books::trTitle("New search").c_str(),2,175);
+      if(searchLimit_)drawMenuText(199,277,books::trTitle("More results").c_str(),2,350);
       if(!searchRunning_ && searchSelection_>=searchMatches_.size()) {
         const bool more=searchSelection_>searchMatches_.size();
         invertMenuRect(more?184:13,266,172,32);
       }
     }
     display_.displayBuffer();
+  }
+  // A field or a key, before its selection.
+  void drawField(int x,int y,int w,int h) {
+    if(books::uiThemed())books::paintKey(display_,x,y,w,h);
+    else renderer_.drawRect(x,y,w,h,true);
   }
   bool startBookSearch(std::string query) {
     auto normalized=books::bookSearchQuery(query);
@@ -1811,9 +1829,9 @@ class Reader {
       if(action==A::Next && searchSelection_+1<rows)++searchSelection_;
       if(action==A::Previous && searchSelection_)--searchSelection_;
       bool activate=action==A::Confirm;
-      if(touch && event.y>=78 && event.y<258) {
+      if(touch && event.y>=resultsTop() && event.y<resultsTop()+5*resultH()) {
         const size_t last=searchMatches_.empty()?0:searchMatches_.size()-1;
-        const size_t index=(std::min(searchSelection_,last)/5)*5+(event.y-78)/36;
+        const size_t index=(std::min(searchSelection_,last)/5)*5+(event.y-resultsTop())/resultH();
         if(index<searchMatches_.size()){searchSelection_=index;activate=true;}
       }
       if(activate && searchSelection_>searchMatches_.size() && loadMoreSearchMatches())return SearchInput::Stay;
@@ -1979,25 +1997,20 @@ class Reader {
   }
   void showSelectionPreview(bool extending=false) {
     render();
-    renderer_.fillRect(10,254,355,47,true);
-    renderer_.fillRect(12,256,351,43,false);
-    books::paintFrame(display_,10,254,355,47,2);
+    paintPopup(10,254,355,47);
     drawMenuText(20,265,extending?"Selecting text":"Choose a word");
     display_.displayBuffer();
   }
   void showTextSelectionMenu(int option) {
     render();
-    renderer_.fillRect(10,207,355,96,true);
-    renderer_.fillRect(12,209,351,92,false);
-    books::paintFrame(display_,10,207,355,96,2);
-    renderer_.drawText(2,20,215,books::tr("Select text"));
-    const auto text=clippedLabel(selectedText(),44);
-    renderer_.drawText(2,20,235,text.c_str());
+    paintPopup(10,207,355,96);
+    drawPopupText(20,215,books::trTitle("Select text"));
+    drawPopupText(20,235,clippedLabel(selectedText(),44));
     const char* choices[]={"Highlight","Define","Remove","Find","Cancel"};
     for(int i=0;i<5;++i) {
       const int x=20+i*68;
       drawMenuText(x,270,choices[i],1,x+64);
-      if(option==i)invertMenuRect(x-3,265,66,23);
+      if(option==i)books::paintPopupRow(display_,x-3,265,66,23);
     }
     display_.displayBuffer();
   }
@@ -2052,13 +2065,11 @@ class Reader {
           std::max(0,static_cast<int>(dictionaryPages_.size())-1));
     }
     render();
-    renderer_.fillRect(10,90,355,195,true);
-    renderer_.fillRect(12,92,351,191,false);
-    books::paintFrame(display_,10,90,355,195,2);
-    renderer_.drawText(2,20,103,books::tr("Offline dictionary"));
+    paintPopup(10,90,355,195);
+    drawPopupText(20,103,books::trTitle("Offline dictionary"));
     if(dictionaryPages_.empty()) {
-      renderer_.drawText(2,20,133,clippedLabel(selected,32).c_str());
-      renderer_.drawText(2,20,158,books::tr("No match in the dictionaries"));
+      drawPopupText(20,133,clippedLabel(selected,32));
+      drawPopupText(20,158,books::tr("No match in the dictionaries"));
     } else {
       const auto& page=dictionaryPages_[dictionaryPage_];
       std::string header=page.header;
@@ -2067,15 +2078,9 @@ class Reader {
         while(cut>0 && (static_cast<unsigned char>(header[cut])&0xC0)==0x80)--cut;
         header.erase(cut);
       }
-      renderer_.drawText(2,20,131,header.c_str());
-      renderer_.fillRect(20,159,320,1,true);
+      drawPopupText(20,131,header);
       for(size_t line=0;line<page.lines.size();++line)
-        renderer_.drawText(2,20,163+static_cast<int>(line)*25,page.lines[line].c_str());
-      if(dictionaryPages_.size()>1) {  // which page of the definition
-        const std::string footer=std::to_string(dictionaryPage_+1)+"/"+
-            std::to_string(dictionaryPages_.size());
-        drawMenuText(20,271,footer.c_str(),1);
-      }
+        drawPopupText(20,163+static_cast<int>(line)*25,page.lines[line]);
     }
     display_.displayBuffer();
   }
@@ -2123,11 +2128,10 @@ class Reader {
     const auto marks=showingBookmarks?bookmarks():
       std::vector<books::Bookmark>{};
     const size_t count=showingBookmarks?marks.size():chapterCount();
-    if(!count)renderer_.drawText(1,L::kTextX,L::textTop(L::rowY(0),renderer_.getLineHeight(1)),
-                                 books::tr(showingBookmarks?"No bookmarks yet":"No chapters"));
+    if(!count)drawMenuText(L::textX(),L::textTop(L::rowY(0),16),showingBookmarks?"No bookmarks yet":"No chapters");
     const int height=renderer_.getLineHeight(1);
     const int start=L::first(selected,static_cast<int>(count));
-    for(int row=0;row<L::kRows && start+row<static_cast<int>(count);++row) {
+    for(int row=0;row<L::rows() && start+row<static_cast<int>(count);++row) {
       const int item=start+row;
       const int y=L::rowY(row);
       std::string label;
@@ -2136,11 +2140,14 @@ class Reader {
         label="Ch "+std::to_string(mark.spine+1)+
           " - Page "+std::to_string(mark.page+1);
       } else label=std::to_string(item+1)+". "+chapterName(item);
-      renderer_.drawText(1,L::kTextX,L::textTop(y,height),
-          renderer_.truncatedText(1,label.c_str(),L::kValueRight-L::kTextX).c_str());
-      if(item==selected)invertMenuRect(0,y,L::kWidth,L::kRowH);
+      const int room=L::valueRight()-L::textX();
+      if(!books::uiThemed() ||
+         !drawUiText(L::textX(),L::textTop(y,16),fitMenuText(label,room),2,L::valueRight()))
+        renderer_.drawText(1,L::textX(),L::textTop(y,height),
+            renderer_.truncatedText(1,label.c_str(),room).c_str());
+      if(item==selected)invertMenuRect(0,y,L::kWidth,L::rowH());
     }
-
+    books::paintScroll(display_,start,L::rows(),static_cast<int>(count),L::barH());
     display_.displayBuffer();
   }
 
@@ -2229,13 +2236,10 @@ class Reader {
   // Menu text in the reading font's own glyphs, scaled to the bitmap menu
   // font's size: used for translated menus, which need accents the 5x8
   // bitmap font has not. Stops at a whole character before maxX.
-  // Menu text sizes in Q2 Pod's px (UiText), as its themes set them: list
-  // rows 27 in Classic's face and 24 in the others (scale 2), small text
-  // (scale 1), large figures (scale 3); the bar is kBarPx in every theme.
-  static constexpr int kBarPx=19;
+  // Menu text sizes in Q2 Pod's px (UiText): a list row's (scale 2), small
+  // text (scale 1) and large figures (scale 3).
   static int uiPx(int scale) {
-    const bool classic=books::uiTheme().style==books::UiTheme::Style::Classic;
-    return scale>=3?38:scale==2?(classic?25:22):(classic?16:13);
+    return scale>=3?38:scale==2?books::uiMetrics().rowPx:books::uiClassic()?16:13;
   }
   // Q2 Pod's TrueType faces, smooth and fixed in size. The capitals sit where
   // the old glyph box did, so callers' coordinates keep working. False when
@@ -2247,6 +2251,11 @@ class Reader {
     const int box=scale>=2?16:9,cap=px*7/10;
     ui.draw(display_,x,top+(box+cap)/2-ui.ascent(px),text,px,maxX);
     return true;
+  }
+  // |text| cut to |width| with an ellipsis, when the UI faces can draw it.
+  static std::string fitMenuText(const std::string& text,int width) {
+    auto& ui=books::UiText::instance();
+    return ui.available() && ui.drawable(text)?ui.fit(text,uiPx(2),width):text;
   }
   // Fallback glyphs: the fixed built-in UI font (slot 2), never the reading
   // font, so changing the book's font or size leaves the menus alone.
@@ -2453,7 +2462,7 @@ class Reader {
     };
     static_assert(sizeof(labels)/sizeof(labels[0])==kItems,"one label per row");
     static_assert(sizeof(values)/sizeof(values[0])==kItems,"one value per row");
-    for(int row=0;row<L::kRows && first+row<listed;++row) {
+    for(int row=0;row<L::rows() && first+row<listed;++row) {
       const int item=rows[first+row];
       const int y=L::rowY(row);
       const bool active=selected==item;
@@ -2462,16 +2471,19 @@ class Reader {
       // English: the bitmap font, cut by characters; translated: the reading
       // font's glyphs, cut by width at the value column.
       const bool english=!books::uiTranslated() && !books::uiTheme().active();
-      const std::string label=english?clippedLabel(labels[item],12):books::tr(labels[item]);
-      const std::string value=english?clippedLabel(values[item],12):books::tr(values[item]);
+      const std::string label=english?clippedLabel(labels[item],12):books::trTitle(labels[item]);
+      const int labelEnd=L::textX()+menuTextWidth(label.c_str(),2);
+      const std::string value=english?clippedLabel(values[item],12):
+          fitMenuText(books::trTitle(values[item]),L::valueRight()-labelEnd-12);
       // The value sits on the right, as Q2 Pod's rows; a long one starts
       // just after its label and is cut at the right edge.
-      const int labelEnd=L::kTextX+menuTextWidth(label.c_str(),2);
-      const int valueX=std::max(labelEnd+12,L::kValueRight-menuTextWidth(value.c_str(),2));
-      drawMenuText(L::kTextX,y+8,label.c_str(),2,valueX-8);
-      drawMenuText(valueX,y+8,value.c_str(),2,L::kValueRight+4);
-      if(active)invertMenuRect(0,y,L::kWidth,L::kRowH);
+      const int valueX=std::max(labelEnd+12,L::valueRight()-menuTextWidth(value.c_str(),2));
+      drawMenuText(L::textX(),L::textTop(y,16),label.c_str(),2,valueX-8);
+      drawMenuText(valueX,L::textTop(y,16),value.c_str(),2,L::valueRight()+4);
+      if(active)invertMenuRect(0,y,L::kWidth,L::rowH());
+      else if(!books::uiClassic())books::paintQuiet(display_,valueX,y,L::kWidth-valueX,L::rowH());
     }
+    books::paintScroll(display_,first,L::rows(),listed,L::barH());
     if(!typographyNotice_.empty())paintListNotice(books::tr(typographyNotice_));
     display_.displayBuffer();
   }
@@ -2673,7 +2685,7 @@ class Reader {
       display_.setPalette(ink,tint);
     } else if(t.active()) {
       if(night!=darkTheme)display_.setPalette(t.box,t.title);
-      else books::applyThemePalette(display_);
+      else display_.setPalette(t.title,t.box);
     } else display_.clearPalette();
     display_.setInverted(!t.active() && night);
   }
@@ -2741,21 +2753,27 @@ class Reader {
     const auto off=books::disabledDictionaries();
     paintListBar("Dictionaries");
     if(names.empty()) {
-      drawMenuText(L::kTextX,L::rowY(0)+8,"None installed.",1);
-      drawMenuText(L::kTextX,L::rowY(0)+24,"Put StarDict folders in",1);
-      drawMenuText(L::kTextX,L::rowY(0)+38,".books/dictionaries or Dictionaries",1);
+      const int step=books::uiMetrics().detailPx+6;
+      int y=L::rowY(0)+16;
+      for(const char* line:{"None installed.","Put StarDict folders in",".books/dictionaries or Dictionaries"}) {
+        if(!drawUiText(L::textX(),y,books::tr(line),1,352,books::uiMetrics().detailPx))
+          drawMenuText(L::textX(),y,line,1);
+        y+=step;
+      }
     }
     const int count=static_cast<int>(names.size());
     const int first=L::first(selected,count);
-    for(int row=0;row<L::kRows && first+row<count;++row) {
+    for(int row=0;row<L::rows() && first+row<count;++row) {
       const int item=first+row,y=L::rowY(row);
       const bool on=std::find(off.begin(),off.end(),names[item])==off.end();
       const char* value=on?"On":"Off";
-      const int valueX=L::kValueRight-menuTextWidth(value,2);
-      drawMenuText(L::kTextX,y+8,clippedLabel(names[item],22).c_str(),2,valueX-8);
-      drawMenuText(valueX,y+8,value,2,L::kValueRight+4);
-      if(item==selected)invertMenuRect(0,y,L::kWidth,L::kRowH);
+      const int valueX=L::valueRight()-menuTextWidth(value,2);
+      drawMenuText(L::textX(),L::textTop(y,16),clippedLabel(names[item],22).c_str(),2,valueX-8);
+      drawMenuText(valueX,L::textTop(y,16),value,2,L::valueRight()+4);
+      if(item==selected)invertMenuRect(0,y,L::kWidth,L::rowH());
+      else if(!books::uiClassic())books::paintQuiet(display_,valueX,y,L::kWidth-valueX,L::rowH());
     }
+    books::paintScroll(display_,first,L::rows(),count,L::barH());
     display_.displayBuffer();
   }
   // Toggle dictionary |index| of dictionaryNames(); false if none.
@@ -2785,34 +2803,27 @@ class Reader {
   }
   int dictionaryCount() const {return static_cast<int>(books::dictionaryNames().size());}
   void showAbout() {
-    renderer_.clearScreen(0xff);
-    applyMenuPalette();
-    renderer_.fillRect(10,37,355,258,true);
-    renderer_.fillRect(12,39,351,254,false);
-    books::paintFrame(display_,10,37,355,258,2);
-    drawMenuText(22,47,(std::string("Books ")+BOOKS_VERSION).c_str());
-    renderer_.fillRect(18,66,337,1,true);
-    if(books::uiTheme().style==books::UiTheme::Style::Classic)books::paintBar(display_,12,39,351,27);
-    int y=76;
+    paintListBar((std::string("Books ")+BOOKS_VERSION).c_str());
+    const int step=books::uiThemed()?24:19;
+    int y=books::MenuLayout::barH()+16;
     for(const char* line:books::kAboutLines) {
       const bool small=!line[0] || std::strncmp(line,"github",6)==0 || std::strncmp(line,"MIT",3)==0;
-      drawMenuText(22,y+(small&&line[0]?4:0),line,small?1:2);
-      y+=!line[0]?8:19;
+      drawMenuText(38,y+(small&&line[0]?4:0),line,small?1:2,360);
+      if(small && line[0])books::paintQuiet(display_,0,y,375,step);
+      y+=!line[0]?8:step;
     }
     display_.displayBuffer();
   }
   void showPercentDialog(int percent) {
-    renderer_.clearScreen(0xff);
-    applyMenuPalette();
-    renderer_.fillRect(10,70,355,170,true);
-    renderer_.fillRect(12,72,351,166,false);
-    books::paintFrame(display_,10,70,355,170,2);
-    drawMenuText(22,82,"Go to percent");
-    renderer_.fillRect(18,101,337,1,true);
+    paintListBar("Go to percent");
     const std::string value=std::to_string(std::clamp(percent,0,100))+"%";
-    drawMenuText(187-static_cast<int>(value.size())*9,130,value.c_str(),3);
-    renderer_.drawLine(30,180,345,180,true);
-    renderer_.fillRect(30,177,static_cast<int>(3.15f*std::clamp(percent,0,100)),7,true);
+    drawMenuText((375-menuTextWidth(value.c_str(),3))/2,130,value.c_str(),3);
+    const int filled=static_cast<int>(3.15f*std::clamp(percent,0,100));
+    if(books::uiThemed())books::paintProgress(display_,30,172,315,16,filled);
+    else {
+      renderer_.drawLine(30,180,345,180,true);
+      renderer_.fillRect(30,177,filled,7,true);
+    }
     display_.displayBuffer();
   }
   // RD-06: page within the chapter (an estimate while it is still laid out)
@@ -2871,38 +2882,23 @@ class Reader {
       for(const auto& p:kBolt)renderer_.drawPixel(x+p[0],y+p[1],p[0]>=2+fill);
     }
   }
-  // Q2 Pod's list page (MenuLayout): a clear screen and the bar, with the
-  // title on the left and the clock and battery on the right. Q2 Pod centres
-  // its clock, but makes way for a title; Books' titles need the room.
+  // Q2 Pod's list page (MenuLayout): a clear screen and the bar.
   void paintListBar(const char* title) {
     using L=books::MenuLayout;
     renderer_.clearScreen(0xff);
     applyMenuPalette();
-    const auto status=books::readDeviceStatus();
-    const std::string clock=books::clockLabel(status);
-    // Text 8 to 24 px down the bar: kept clear of the rounded corners.
-    const int inset=L::cornerX(8,16);
-    int right=L::kWidth-inset;
-    if(status.battery>=0) {
-      right-=16;
-      drawBatteryIcon(right,12,status);
-      right-=8;
-    }
-    // Q2 Pod's bar size where the UI faces are there, else the row font.
-    auto& ui=books::UiText::instance();
-    const std::string name=books::tr(title);
-    const int clockX=right-(ui.available()?ui.width(clock,kBarPx):menuTextWidth(clock.c_str(),2));
-    if(!drawUiText(clockX,8,clock,2,right+4,kBarPx))drawMenuText(clockX,8,clock.c_str(),2,right+4);
-    if(!drawUiText(inset,8,name,2,clockX-10,kBarPx))drawMenuText(inset,8,title,2,clockX-10);
-    books::paintBar(display_,0,0,L::kWidth,L::kBarH);
+    if(!books::drawBarTitle(display_,books::trTitle(title),L::barH()))
+      drawMenuText((L::kWidth-menuTextWidth(title,2))/2,8,title,2,L::kWidth-L::cornerX(8,16));
+    books::paintBar(display_,0,0,L::kWidth,L::barH());
   }
-  // A notice under the rows (a setting's result); no control hints: the
-  // wheel, Centre and Back work as everywhere on the Q2. Kept clear of the
-  // rounded bottom corners.
+  // A notice (a setting's result); no control hints: the wheel, Centre and
+  // Back work as everywhere on the Q2. Without a theme, under the rows and
+  // clear of the rounded bottom corners.
   void paintListNotice(const std::string& notice) {
     using L=books::MenuLayout;
     if(notice.empty())return;
-    const int top=L::kFooterY+8,inset=L::cornerX(top,12);
+    if(books::uiThemed())return books::paintToast(display_,notice);
+    const int top=L::footerY()+8,inset=L::cornerX(top,12);
     drawMenuText(inset,top,clippedLabel(notice,56).c_str(),1,L::kWidth-inset);
   }
 
@@ -3086,9 +3082,11 @@ class Reader {
   void present() {
     render();
     if(searchPreview()) {
-      renderer_.fillRect(38,272,299,35,false);
-      books::paintFrame(display_,38,272,299,35,1);
-      drawMenuText(50,282,"Read from here",2,326);
+      books::paintToast(display_,books::trTitle("Read from here"),258);
+      if(!books::uiThemed()) {
+        renderer_.fillRect(38,272,299,35,false);
+        drawMenuText(50,282,"Read from here",2,326);
+      }
     }
     std::vector<uint32_t> frame;
     if(!composeReadingColor(frame) || !display_.presentColorFrame(frame.data(),frame.size()))
@@ -3264,7 +3262,8 @@ class CardShelf {
   bool localInfoFromTools_=false;
   size_t localInfoRoom_=5;
   static constexpr int INFO_X=20,INFO_Y=80,INFO_W=64,INFO_H=80;
-  static constexpr int INFO_TEXT_X=96,INFO_TEXT_W=258,INFO_BODY_Y=167,INFO_BODY_BOTTOM=266;
+  static constexpr int INFO_TEXT_X=96,INFO_TEXT_W=258,INFO_BODY_Y=167;
+  static int infoBottom() {return actionY()-3;}
   std::vector<size_t> recentIndices_;
   size_t recentChoice_=0;
   bool recentFocus_=false;
@@ -3293,7 +3292,6 @@ class CardShelf {
   };
   std::array<FlowSlot,8> flowSlots_{};
   std::vector<uint32_t> flowFrame_;
-  std::vector<uint8_t> flowAlpha_;
   size_t flowProgressIndex_=size_t(-1);
   int flowProgressPercent_=-1;
   float flowPosition_=0;
@@ -3371,19 +3369,48 @@ class CardShelf {
   bool fontRemoveArmed_=false;
   size_t fontSelection_=0;
   std::string notice_;
-  // 4 rows of 47 px: a title line and an author line need about 45 px with
-  // Vietnamese stacked marks; 5 rows of 38 px made the two lines touch.
-  static constexpr int TOP_Y=78, ROW_H=47, VISIBLE_ROWS=4;
   static constexpr int HOME_CARD_TOP=74,HOME_CARD_BOTTOM=165;
-  static constexpr int HOME_TOP_Y=171, HOME_ROW_H=29, HOME_ROW_STEP=32;
+  static int homeTop() {return books::uiThemed()?144:171;}
+  static int homeRowH() {return books::uiThemed()?books::uiMetrics().row:29;}
+  static int homeRowStep() {return books::uiThemed()?books::uiMetrics().row:32;}
   static constexpr int HOME_COVER_X=18,HOME_COVER_Y=80,HOME_COVER_W=60,HOME_COVER_H=78;
   static constexpr int HOME_NAV_X=290,HOME_NAV_MID=323,HOME_CARD_RIGHT=359;
   static constexpr int OPTION_COUNT=6;
   static constexpr int JUMP_X=12,JUMP_Y=78,JUMP_W=117,JUMP_H=46;
   static constexpr size_t JUMP_COLS=3,JUMP_ROWS=4,JUMP_PAGE=JUMP_COLS*JUMP_ROWS;
-  static constexpr char addOpdsServerLabel[]="Add a OPDS server";
 
  public:
+  // Q2 Pod's geometry for the theme (Q2Theme.hpp's uiMetrics): the title bar,
+  // the shelf's tools (Search, A-Z, Library), then rows. Without a theme, 4
+  // rows of 47 px: a title line and an author line need about 45 px with
+  // Vietnamese stacked marks; 5 rows of 38 px made the two lines touch.
+  static constexpr int TOOLS_H=32;
+  static int barH() {return books::uiThemed()?books::uiMetrics().bar:39;}
+  bool tools() const {
+    return browsing_ && !onlineMode_ && !searchEditing_ && !jumpOpen_ && libraryMenu_==LibraryMenu::None;
+  }
+  int headH() const {return !books::uiThemed()?74:barH()+(tools()?TOOLS_H:0);}
+  int topY() const {return books::uiThemed()?headH():78;}
+  // Rows with a second line; a menu's value sits on its row's right instead.
+  bool tallRows() const {
+    if(fontManager_)return true;
+    return libraryMenu_==LibraryMenu::None &&
+        (activityOpen()?activityScreen_!=ActivityScreen::Goals:!optionsOpen_);
+  }
+  int rowH() const {return tallRows() || !books::uiThemed()?books::uiMetrics().tall:books::uiMetrics().row;}
+  size_t visibleRows() const {
+    if(!books::uiThemed())return 4;
+    // A tap below a library menu's rows turns its page.
+    const int strip=libraryMenu_!=LibraryMenu::None?TOOLS_H:0;
+    return static_cast<size_t>((HalDisplay::DISPLAY_HEIGHT-strip-topY())/rowH());
+  }
+  int footY() const {return books::uiThemed()?topY()+static_cast<int>(visibleRows())*rowH():269;}
+  // The one action of a page that is not a list, its chosen row.
+  static int actionY() {
+    return books::uiThemed()?HalDisplay::DISPLAY_HEIGHT-8-books::uiMetrics().row:269;
+  }
+  // How much higher a page without rows starts than one without a theme.
+  static int lift() {return books::uiThemed()?36:0;}
   explicit CardShelf(const std::vector<ShelfEntry>& books,size_t selection=0,
                      size_t current=0,
                      books::ShelfSortMode sortMode=books::ShelfSortMode::Title,
@@ -3420,7 +3447,7 @@ class CardShelf {
     display_.begin();
     renderer_.setOrientation(GfxRenderer::LandscapeCounterClockwise);
     renderer_.begin();
-    books::applyThemePalette(display_,true);
+    books::applyThemePalette(display_);
     books::UiText::instance().setThemeFace(books::uiTextFace());
     renderer_.insertFont(1,EpdFontFamily(12,&font_));
     // All scripts in EPUB filenames use the same SD font fallback machinery.
@@ -3581,7 +3608,7 @@ class CardShelf {
   bool jumpInput(books::LogicalAction action,const books::PhysicalEvent& event,size_t steps=1) {
     using A=books::LogicalAction;
     using K=books::PhysicalKind;
-    if(action==A::Back || (event.kind==K::TouchUp && event.y<74)) {
+    if(action==A::Back || (event.kind==K::TouchUp && event.y<headH())) {
       closeJump();return true;
     }
     if(action==A::Confirm) {applyJump();return true;}
@@ -3601,8 +3628,8 @@ class CardShelf {
       return true;
     }
     if(event.x<JUMP_X || event.x>=JUMP_X+int(JUMP_COLS)*JUMP_W ||
-       event.y<JUMP_Y || event.y>=JUMP_Y+int(JUMP_ROWS)*JUMP_H)return false;
-    const size_t index=start+(event.y-JUMP_Y)/JUMP_H*JUMP_COLS+(event.x-JUMP_X)/JUMP_W;
+       event.y<JUMP_Y-lift() || event.y>=JUMP_Y-lift()+int(JUMP_ROWS)*JUMP_H)return false;
+    const size_t index=start+(event.y-JUMP_Y+lift())/JUMP_H*JUMP_COLS+(event.x-JUMP_X)/JUMP_W;
     if(index>=jumpGroups_.size())return false;
     jumpSelection_=index;
     applyJump();return true;
@@ -3654,7 +3681,7 @@ class CardShelf {
   void activityInput(books::LogicalAction action,const books::PhysicalEvent& event) {
     using Action=books::LogicalAction;
     const bool touch=event.kind==books::PhysicalKind::TouchUp;
-    if(action==Action::Back || (touch && event.y<TOP_Y)) {
+    if(action==Action::Back || (touch && event.y<topY())) {
       notice_.clear();
       if(activityScreen_==ActivityScreen::ByBook) {
         activityScreen_=ActivityScreen::Statistics;
@@ -3667,8 +3694,8 @@ class CardShelf {
     }
     const bool turn=action==Action::Next || action==Action::Previous;
     if(activityScreen_==ActivityScreen::ByBook) {
-      if(touch && event.y>=269 && activityBooks_.size()>VISIBLE_ROWS) {
-        const auto next=(activityRow_/VISIBLE_ROWS+1)*VISIBLE_ROWS;
+      if(touch && event.y>=footY() && activityBooks_.size()>visibleRows()) {
+        const auto next=(activityRow_/visibleRows()+1)*visibleRows();
         activityRow_=next<activityBooks_.size()?next:0;
         present();return;
       }
@@ -3679,7 +3706,7 @@ class CardShelf {
       return;
     }
     const int row=touch && event.x>=12 && event.x<362 &&
-        event.y>=TOP_Y && event.y<TOP_Y+VISIBLE_ROWS*ROW_H?(event.y-TOP_Y)/ROW_H:-1;
+        event.y>=topY() && event.y<footY()?(event.y-topY())/rowH():-1;
     if(activityScreen_==ActivityScreen::Statistics) {
       if(action!=Action::Confirm && row!=3)return;
       for(const auto& entry:activityStats_->books())activityBooks_.push_back(&entry.second);
@@ -3712,7 +3739,7 @@ class CardShelf {
   }
   void fontManagerInput(books::LogicalAction action,const books::PhysicalEvent& event) {
     const bool touch=event.kind==books::PhysicalKind::TouchUp;
-    if(action==books::LogicalAction::Back || (touch && event.y<74)) {
+    if(action==books::LogicalAction::Back || (touch && event.y<headH())) {
       if(fontRemoveArmed_)fontRemoveArmed_=false;
       else fontManager_=false;
       notice_.clear();present();return;
@@ -3724,9 +3751,9 @@ class CardShelf {
       fontRemoveArmed_=false;notice_.clear();present();return;
     }
     bool activate=action==books::LogicalAction::Confirm;
-    if(touch && event.y>=TOP_Y && event.y<TOP_Y+VISIBLE_ROWS*ROW_H) {
-      const size_t index=(fontSelection_/VISIBLE_ROWS)*VISIBLE_ROWS+
-          static_cast<size_t>((event.y-TOP_Y)/ROW_H);
+    if(touch && event.y>=topY() && event.y<footY()) {
+      const size_t index=(fontSelection_/visibleRows())*visibleRows()+
+          static_cast<size_t>((event.y-topY())/rowH());
       if(index>=books::fontPackCount)return;
       if(index!=fontSelection_)fontRemoveArmed_=false;
       fontSelection_=index;activate=true;
@@ -3864,7 +3891,7 @@ class CardShelf {
     onlineScreen_=OnlineScreen::Servers;serverEditMode_=false;
     onlineEntries_.clear();onlineHistory_.clear();
     serverSelection_=0;
-    notice_=config_.servers.empty()?addOpdsServerLabel:"";
+    notice_.clear();
     return true;
   }
   bool detailsOpen() const {return onlineMode_ && detailsOpen_;}
@@ -3877,7 +3904,7 @@ class CardShelf {
     detailsOnCard_=!file.empty() && ::lstat(file.c_str(),&info)==0 && S_ISREG(info.st_mode);
     if(!detailsOnCard_ || !books::loadFlowCover(file,detailsCover_.image))
       (void)books::fetchOpdsCover(entry,server_,detailsCover_);
-    detailsLines_=wrapSmall(entry.summary.empty()?books::tr("No description"):entry.summary,DETAILS_W);
+    detailsLines_=wrapInfo(entry.summary.empty()?books::tr("No description"):entry.summary,DETAILS_W,infoPx());
     if(detailsLines_.size()>200)detailsLines_.resize(200);
     detailsScroll_=0;detailsOpen_=true;notice_.clear();
   }
@@ -3942,7 +3969,7 @@ class CardShelf {
     const bool form=onlineScreen_==OnlineScreen::Form;
     size_t& pick=form?formSelection_:serverSelection_;
     const size_t rows=form?formRows():serverRows();
-    if(action==A::Back || (touch && touchY<73)) {
+    if(action==A::Back || (touch && touchY<headH())) {
       notice_.clear();
       if(form)onlineScreen_=OnlineScreen::Servers;
       else if(serverEditMode_){serverEditMode_=false;serverSelection_=0;}
@@ -3961,10 +3988,10 @@ class CardShelf {
       return pick!=before?ServerAction::Redraw:ServerAction::None;
     }
     if(touch) {
-      if(touchY<TOP_Y)return ServerAction::None;
-      const size_t start=(pick/VISIBLE_ROWS)*VISIBLE_ROWS;
-      const size_t row=static_cast<size_t>((touchY-TOP_Y)/ROW_H);
-      if(row>=VISIBLE_ROWS || start+row>=rows)return ServerAction::None;
+      if(touchY<topY())return ServerAction::None;
+      const size_t start=(pick/visibleRows())*visibleRows();
+      const size_t row=static_cast<size_t>((touchY-topY())/rowH());
+      if(row>=visibleRows() || start+row>=rows)return ServerAction::None;
       if(form && pick!=start+row)formDeleteArmed_=false;
       pick=start+row;
     } else if(action!=A::Confirm)return ServerAction::None;
@@ -4133,9 +4160,9 @@ class CardShelf {
       books::OpdsEntry{};
   }
   void onlineTouch(int x,int y) {
-    if(y<TOP_Y || y>=TOP_Y+VISIBLE_ROWS*ROW_H)return;
-    const size_t start=(onlineSelection_/VISIBLE_ROWS)*VISIBLE_ROWS;
-    const size_t selected=start+static_cast<size_t>((y-TOP_Y)/ROW_H);
+    if(y<topY() || y>=footY())return;
+    const size_t start=(onlineSelection_/visibleRows())*visibleRows();
+    const size_t selected=start+static_cast<size_t>((y-topY())/rowH());
     if(selected<onlineEntries_.size())onlineSelection_=selected;
   }
   void enterBrowser(bool focusGuide=false) {
@@ -4319,7 +4346,7 @@ class CardShelf {
   bool tap(int x,int y) {
     if(x<0||x>=375)return false;
     if(onlineMode_ && !searchEditing_) {
-      if(y<73) {returnFromOnline();return true;}
+      if(y<headH()) {returnFromOnline();return true;}
       onlineTouch(x,y);return true;
     }
     if(searchEditing_) {
@@ -4333,18 +4360,19 @@ class CardShelf {
       return applySearchChoice();
     }
     if(optionsOpen_) {
-      if(y>=269) {
-        optionSelection_=optionSelection_<VISIBLE_ROWS?VISIBLE_ROWS:0;
+      const int visible=static_cast<int>(visibleRows());
+      if(y>=footY() && visible<OPTION_COUNT) {
+        optionSelection_=optionSelection_<visible?visible:0;
         present();return false;
       }
-      if(x<12 || x>=362 || y<TOP_Y || y>=TOP_Y+VISIBLE_ROWS*ROW_H)return false;
-      const int row=optionSelection_/VISIBLE_ROWS*VISIBLE_ROWS+(y-TOP_Y)/ROW_H;
+      if(x<12 || x>=362 || y<topY() || y>=footY())return false;
+      const int row=optionSelection_/visible*visible+(y-topY())/rowH();
       if(row>=OPTION_COUNT)return false;
       optionSelection_=row;
       return true;
     }
     if(!browsing_) {
-      if(y>=HOME_CARD_TOP && y<HOME_CARD_BOTTOM && !books_.empty()) {
+      if(y>=HOME_CARD_TOP-lift() && y<HOME_CARD_BOTTOM-lift() && !books_.empty()) {
         if(x<18 || x>=HOME_CARD_RIGHT)return false;
         if(x>=HOME_NAV_X && recentIndices_.size()>1) {
           homeSelection_=-1;
@@ -4357,15 +4385,15 @@ class CardShelf {
         recentFocus_=false;
         return true;
       }
-      if(x<12 || x>=362 || y<HOME_TOP_Y)return false;
-      const int offset=y-HOME_TOP_Y;
-      const int row=offset/HOME_ROW_STEP;
-      if(row>2 || offset%HOME_ROW_STEP>=HOME_ROW_H || (row==0 && books_.empty()))return false;
+      if(x<12 || x>=362 || y<homeTop())return false;
+      const int offset=y-homeTop();
+      const int row=offset/homeRowStep();
+      if(row>2 || offset%homeRowStep()>=homeRowH() || (row==0 && books_.empty()))return false;
       homeSelection_=row;
       recentFocus_=false;
       return true;
     }
-    if(y>=39 && y<74) {
+    if(y>=barH() && y<headH()) {
       if(x>=291){openLibraryMenu(LibraryMenu::Tools);return true;}
       if(x>=232)return enterJump();
       enterSearch();return true;
@@ -4397,9 +4425,9 @@ class CardShelf {
       notice_.clear();
       return activate;
     }
-    if(rowCount()==0||y<TOP_Y||y>=TOP_Y+VISIBLE_ROWS*ROW_H)return false;
-    const size_t start=(selected_/VISIBLE_ROWS)*VISIBLE_ROWS;
-    const size_t index=start+static_cast<size_t>((y-TOP_Y)/ROW_H);
+    if(rowCount()==0||y<topY()||y>=footY())return false;
+    const size_t start=(selected_/visibleRows())*visibleRows();
+    const size_t index=start+static_cast<size_t>((y-topY())/rowH());
     if(index>=rowCount())return false;
     selected_=index;
     return true;
@@ -4417,12 +4445,7 @@ class CardShelf {
       (void)books::loadFlowCover(books_[index].path,displayedColorCover_);
       displayedCoverIndex_=index;
     }
-    renderer_.drawLine(x-1,y-1,x+width,y-1,true);
-    renderer_.drawLine(x-1,y-1,x-1,y+height,true);
-    renderer_.drawLine(x+width,y-1,
-                       x+width,y+height,true);
-    renderer_.drawLine(x-1,y+height,
-                       x+width,y+height,true);
+    if(!books::uiThemed())renderer_.drawRect(x-1,y-1,width+2,height+2,true);
   }
   void markArtworkChecked(size_t index) {artworkChecked_[index]=true;}
   std::optional<size_t> featuredArtwork() const {
@@ -4446,8 +4469,7 @@ class CardShelf {
     const std::string text=books::tr(label);
     {
       auto& ui=books::UiText::instance();
-      const bool classic=books::uiTheme().style==books::UiTheme::Style::Classic;
-      const int px=std::max(classic?16:13,scale*24/256);
+      const int px=std::max(books::uiThemed()?books::uiMetrics().detailPx:13,scale*24/256);
       if(ui.available() && ui.drawable(text) &&
          uiDraw(x,baseline-ui.ascent(px),text,px,right))return;
     }
@@ -4503,9 +4525,8 @@ class CardShelf {
   // Clip at a whole character to a pixel width: wide CJK titles clipped by a
   // character count still ran past the row's right edge.
   std::string fitWidth(std::string text,int maxWidth,int uiPx=0) const {
-    const auto width=[this,uiPx](const std::string& value) {
-      return uiPx?books::UiText::instance().width(value,uiPx):renderer_.getTextWidth(1,value.c_str());
-    };
+    if(uiPx)return books::UiText::instance().fit(std::move(text),uiPx,maxWidth);
+    const auto width=[this](const std::string& value) {return renderer_.getTextWidth(1,value.c_str());};
     if(width(text)<=maxWidth)return text;
     const std::string dots="...";
     while(!text.empty()) {
@@ -4519,38 +4540,57 @@ class CardShelf {
   }
   // Library text in Q2 Pod's TrueType faces (UiText) when they have every
   // character; else font 1 with its script fallbacks, as before.
-  static int shelfRowPx() {return books::uiTheme().style==books::UiTheme::Style::Classic?25:22;}
-  static int shelfSmallPx() {return books::uiTheme().style==books::UiTheme::Style::Classic?16:14;}
+  static int shelfRowPx() {return books::uiMetrics().rowPx;}
+  static int shelfSmallPx() {return books::uiMetrics().detailPx;}
+  // A row's second line is stock regular in every theme, Classic's too.
+  static books::UiText& smallText() {return books::UiText::of(books::UiText::Face::Regular);}
+  static int infoPx() {return books::uiThemed()?shelfSmallPx():15;}
+  static int infoStep() {
+    auto& ui=books::UiText::instance();
+    return std::max(19,ui.available()?ui.lineHeight(infoPx())+2:19);
+  }
   bool uiDraw(int x,int top,const std::string& text,int px,int maxX) {
     auto& ui=books::UiText::instance();
     if(!ui.available() || !ui.drawable(text))return false;
     ui.draw(display_,x,top,text,px,maxX);
     return true;
   }
-  void drawListRow(int y,const std::string& rawTitle,const std::string& author,bool active) {
-    constexpr int kHeight=ROW_H-2;
-    if(!active)renderer_.drawLine(15,y+kHeight,359,y+kHeight,true);
+  // |into|: the row opens a page. A menu's |detail| is its value, on the right.
+  void drawListRow(int y,const std::string& rawTitle,const std::string& detail,bool active,bool into=false) {
+    const int height=books::uiThemed()?rowH():rowH()-2;
+    const int x=books::uiMetrics().textX,right=into && books::uiThemed()?306:352;
     auto& ui=books::UiText::instance();
-    if(ui.available() && ui.drawable(rawTitle) && (author.empty() || ui.drawable(author))) {
-      const int rowPx=author.empty()?shelfRowPx():20;
-      const int titleH=ui.lineHeight(rowPx),smallH=ui.lineHeight(shelfSmallPx());
-      const int block=author.empty()?titleH:titleH+smallH;
-      const int top=y+(kHeight-block)/2;
-      ui.draw(display_,22,top,rawTitle,rowPx,356);
-      if(!author.empty())ui.draw(display_,24,top+titleH,author,shelfSmallPx(),354);
-      if(active)invertRect(12,y,350,kHeight);
-      return;
+    const bool drawable=ui.available() && ui.drawable(rawTitle) && (detail.empty() || ui.drawable(detail));
+    if(drawable && books::uiThemed() && !tallRows()) {
+      const int top=y+(height-ui.lineHeight(shelfRowPx()))/2,width=ui.width(detail,shelfRowPx());
+      ui.draw(display_,x,top,ui.fit(rawTitle,shelfRowPx(),right-x-(width?width+12:0)),shelfRowPx(),right);
+      ui.draw(display_,right-width,top,detail,shelfRowPx(),right);
+      if(!books::uiClassic())books::paintQuiet(display_,right-width,y,width,height);
+    } else if(drawable) {
+      auto& small=smallText();
+      const int rowPx=detail.empty() || books::uiThemed()?shelfRowPx():20;
+      const int titleH=ui.lineHeight(rowPx),detailH=detail.empty()?0:small.lineHeight(shelfSmallPx());
+      const int top=y+(height-titleH-detailH)/2;
+      ui.draw(display_,x,top,ui.fit(rawTitle,rowPx,right-x),rowPx,right);
+      if(detailH) {
+        small.draw(display_,x,top+titleH,small.fit(detail,shelfSmallPx(),right-x),shelfSmallPx(),right);
+        books::paintQuiet(display_,x,top+titleH,right-x,detailH);
+      }
+    } else {
+      const std::string title=fitWidth(rawTitle,right-x);
+      if(detail.empty())drawRowLabel(x,y,height,title.c_str());
+      else {
+        const int block=std::max(0,height-45)/2;
+        renderer_.drawText(1,x,y+block-3,title.c_str(),true);
+        if(!drawSmallLine(x,y+block+41,detail,right-x)) {
+          // no glyphs for the author: centre the title alone instead
+          renderer_.fillRect(x,y,right-x,height,false);
+          drawRowLabel(x,y,height,title.c_str());
+        }
+      }
     }
-    const std::string title=fitWidth(rawTitle,334);
-    const bool second=!author.empty();
-    if(second)renderer_.drawText(1,22,y-3,title.c_str(),true);
-    else drawRowLabel(22,y,kHeight,title.c_str());
-    if(second && !drawSmallLine(24,y+kHeight-4,author,330)) {
-      // no glyphs for the author: centre the title alone instead
-      renderer_.fillRect(13,y,349,kHeight,false);
-      drawRowLabel(22,y,kHeight,title.c_str());
-    }
-    if(active)invertRect(12,y,350,kHeight);
+    if(into)books::drawChevron(display_,y,height,active);
+    if(active)invertRect(12,y,350,height);
   }
   void drawRowLabel(int x,int y,int height,const char* label,bool black=true) {
     if(black) {
@@ -4619,7 +4659,7 @@ class CardShelf {
     const auto append=[&](const std::string& value) {
       // Use the same face and size for measurement and drawing. Fall back to
       // the existing script-aware renderer when the system face lacks glyphs.
-      auto lines=wrapInfo(value,326,15);
+      auto lines=wrapInfo(value,326,infoPx());
       localInfoLines_.insert(localInfoLines_.end(),lines.begin(),lines.end());
     };
     if(!localInfo_.publisher.empty())append(std::string(books::tr("Publisher"))+"  "+localInfo_.publisher);
@@ -4639,48 +4679,50 @@ class CardShelf {
       append(localInfo_.identifier);
     append(localInfo_.description.empty()?books::tr("No description"):localInfo_.description);
     localInfoScroll_=0;
-    auto& ui=books::UiText::instance();
-    const int step=std::max(19,ui.available()?ui.lineHeight(15)+2:19);
-    localInfoRoom_=static_cast<size_t>(std::max(1,(INFO_BODY_BOTTOM-INFO_BODY_Y)/step));
+    localInfoRoom_=static_cast<size_t>(std::max(1,(infoBottom()-INFO_BODY_Y+lift())/infoStep()));
     books::ReadingPosition saved;
     localInfoResume_=books::loadReadingPosition(books_[index].path,saved);
     openLibraryMenu(LibraryMenu::Info);
   }
-  std::vector<std::string> libraryLabels() const {
-    std::vector<std::string> rows;
+  struct LibraryRow {std::string text;bool into=false,ticked=false;};
+  std::vector<LibraryRow> libraryLabels() const {
+    std::vector<LibraryRow> rows;
+    const auto page=[](const char* label) {return LibraryRow{books::trTitle(label),true};};
+    const auto act=[](const char* label) {return LibraryRow{books::trTitle(label)};};
     switch(libraryMenu_) {
       case LibraryMenu::Tools:
-        rows={std::string(favoritesFilter_?"[x] ":"[ ] ")+books::tr("Favorites"),books::tr("Collections"),books::tr("Series"),
-              books::tr("All books")};
+        rows={{books::trTitle("Favorites"),false,favoritesFilter_},page("Collections"),page("Series"),
+              act("All books")};
         if(hasBookRow()) {
-          rows.push_back(books::tr("Book details"));
-          rows.push_back(books::tr(collections_.favorites.count(bookPath())?
-                                    "Remove favorite":"Add favorite"));
-          rows.push_back(books::tr("Collection membership"));
+          rows.push_back(page("Book details"));
+          rows.push_back(act(collections_.favorites.count(bookPath())?
+                              "Remove favorite":"Add favorite"));
+          rows.push_back(page("Collection membership"));
         }
-        rows.push_back(books::tr("Reading status"));
-        if(hasBookRow())rows.push_back(books::tr("Mark reading status"));
-        rows.push_back(books::tr("Online"));
+        rows.push_back(page("Reading status"));
+        if(hasBookRow())rows.push_back(page("Mark reading status"));
+        rows.push_back(page("Online"));
         break;
       case LibraryMenu::StatusFilter:
-        for(size_t i=0;i<4;++i)rows.push_back(std::string(static_cast<size_t>(statusFilter_)==i?"[x] ":"[ ] ")+books::tr(books::readingStatusLabel(static_cast<books::ReadingStatusFilter>(i)))+" ("+std::to_string(statusCounts_[i])+")");
+        for(size_t i=0;i<4;++i)rows.push_back({books::trTitle(books::readingStatusLabel(static_cast<books::ReadingStatusFilter>(i)))+" ("+std::to_string(statusCounts_[i])+")",
+                                               false,static_cast<size_t>(statusFilter_)==i});
         break;
       case LibraryMenu::StatusMark:
-        rows={books::tr("Mark unread"),books::tr("Mark completed"),books::tr("Automatic status")};
+        rows={act("Mark unread"),act("Mark completed"),act("Automatic status")};
         break;
       case LibraryMenu::Collections:
-        rows.push_back(books::tr("New collection"));
-        for(const auto& group:collections_.groups)rows.push_back(group.first);
+        rows.push_back(page("New collection"));
+        for(const auto& group:collections_.groups)rows.push_back({group.first,true});
         break;
       case LibraryMenu::Collection:
-        rows={books::tr("Browse collection"),books::tr("Rename collection"),
-              books::tr(libraryDeleteArmed_?"Confirm delete collection":"Delete collection")};
+        rows={act("Browse collection"),page("Rename collection"),
+              act(libraryDeleteArmed_?"Confirm delete collection":"Delete collection")};
         break;
       case LibraryMenu::Membership:
         for(const auto& group:collections_.groups)
-          rows.push_back(std::string(group.second.count(bookPath())?"[x] ":"[ ] ")+group.first);
+          rows.push_back({group.first,false,group.second.count(bookPath())>0});
         if(collections_.groups.size()<books::Collections::maxCollections)
-          rows.push_back(books::tr("New collection"));
+          rows.push_back(page("New collection"));
         break;
       default:break;
     }
@@ -4714,7 +4756,7 @@ class CardShelf {
     using A=books::LogicalAction;
     using K=books::PhysicalKind;
     const bool touch=event.kind==K::TouchUp;
-    if(action==A::Back || (touch && event.y<74)) {
+    if(action==A::Back || (touch && event.y<headH())) {
       const bool forBook=!collectionCreateForBook_.empty();
       collectionCreateForBook_.clear();
       openLibraryMenu(collectionRename_?LibraryMenu::Collection:
@@ -4777,7 +4819,7 @@ class CardShelf {
     using K=books::PhysicalKind;
     const bool touch=event.kind==K::TouchUp;
     if(libraryMenu_==LibraryMenu::Name)return collectionNameInput(action,event);
-    if(action==A::Back || (touch && event.y<74)) {
+    if(action==A::Back || (touch && event.y<headH())) {
       if(libraryMenu_==LibraryMenu::Collection) {
         openLibraryMenu(LibraryMenu::Collections);
         const auto group=collections_.groups.find(collectionName_);
@@ -4792,11 +4834,11 @@ class CardShelf {
     if(libraryMenu_==LibraryMenu::Info) {
       if(action==A::Next && localInfoScroll_+localInfoRoom_<localInfoLines_.size())++localInfoScroll_;
       if(action==A::Previous && localInfoScroll_)--localInfoScroll_;
-      if(action==A::Confirm || (touch && event.y>=269)) {
+      if(action==A::Confirm || (touch && event.y>=actionY())) {
         openLibraryMenu(LibraryMenu::None);
         return true;
       }
-      if(touch && event.y>=INFO_BODY_Y && event.y<269) {
+      if(touch && event.y>=INFO_BODY_Y-lift()) {
         if(event.y<210 && localInfoScroll_)--localInfoScroll_;
         if(event.y>=210 && localInfoScroll_+localInfoRoom_<localInfoLines_.size())++localInfoScroll_;
       }
@@ -4811,15 +4853,15 @@ class CardShelf {
       libraryDeleteArmed_=false;notice_.clear();return false;
     }
     if(touch) {
-      if(event.y>=269) {
-        const size_t first=libraryChoice_/VISIBLE_ROWS*VISIBLE_ROWS;
-        if(event.x<140 && first>=VISIBLE_ROWS)libraryChoice_=first-VISIBLE_ROWS;
-        if(event.x>=235 && first+VISIBLE_ROWS<rows)libraryChoice_=first+VISIBLE_ROWS;
+      if(event.y>=footY()) {
+        const size_t first=libraryChoice_/visibleRows()*visibleRows();
+        if(event.x<140 && first>=visibleRows())libraryChoice_=first-visibleRows();
+        if(event.x>=235 && first+visibleRows()<rows)libraryChoice_=first+visibleRows();
         libraryDeleteArmed_=false;
         return false;
       }
-      if(event.x<12 || event.x>=362 || event.y<TOP_Y || event.y>=TOP_Y+VISIBLE_ROWS*ROW_H)return false;
-      const auto row=(libraryChoice_/VISIBLE_ROWS)*VISIBLE_ROWS+(event.y-TOP_Y)/ROW_H;
+      if(event.x<12 || event.x>=362 || event.y<topY() || event.y>=footY())return false;
+      const auto row=(libraryChoice_/visibleRows())*visibleRows()+(event.y-topY())/rowH();
       if(row>=rows)return false;
       if(libraryChoice_!=row)libraryDeleteArmed_=false;
       libraryChoice_=row;
@@ -4933,24 +4975,11 @@ class CardShelf {
     return false;
   }
   void paintLibraryMenu() {
-    const char* heading="Library";
-    switch(libraryMenu_) {
-      case LibraryMenu::Info:heading="Book details";break;
-      case LibraryMenu::Collections:heading="Collections";break;
-      case LibraryMenu::Collection:heading=collectionName_.c_str();break;
-      case LibraryMenu::Membership:heading="Collection membership";break;
-      case LibraryMenu::Series:heading="Series";break;
-      case LibraryMenu::StatusFilter:heading="Reading status";break;
-      case LibraryMenu::StatusMark:heading="Mark reading status";break;
-      case LibraryMenu::Name:heading=collectionRename_?"Rename collection":"New collection";break;
-      default:break;
-    }
-    drawRowLabel(16,39,35,heading);
-    renderer_.drawLine(15,74,359,74,true);
     if(libraryMenu_==LibraryMenu::Info) {
       const size_t index=selected();
-      drawBookCover(INFO_X,INFO_Y,index);
-      renderer_.drawRect(INFO_X-1,INFO_Y-1,INFO_W+2,INFO_H+2,true);
+      const int up=lift();
+      drawBookCover(INFO_X,INFO_Y-up,index);
+      if(!books::uiThemed())renderer_.drawRect(INFO_X-1,INFO_Y-1,INFO_W+2,INFO_H+2,true);
       const auto& title=localInfo_.title.empty()?books_[index].label:localInfo_.title;
       auto& ui=books::UiText::instance();
       const auto headingLine=[&](const std::string& line,int y,int px) {
@@ -4960,42 +4989,36 @@ class CardShelf {
       };
       const auto titles=wrapInfo(title,INFO_TEXT_W,19);
       for(size_t i=0;i<std::min<size_t>(2,titles.size());++i)
-        headingLine(i==1 && titles.size()>2?titles[i]+"...":titles[i],78+int(i)*22,19);
-      headingLine(localInfo_.author,123,15);
+        headingLine(i==1 && titles.size()>2?titles[i]+"...":titles[i],78-up+int(i)*22,19);
+      headingLine(localInfo_.author,123-up,infoPx());
+      if(!localInfo_.author.empty())books::paintQuiet(display_,INFO_TEXT_X,123-up,INFO_TEXT_W,20);
       uint32_t ppm=0;
       if(books::loadShelfProgress(books_[index].path,ppm)) {
         const int percent=static_cast<int>(std::min(ppm,1000000u)/10000u);
         const auto progress=std::to_string(percent)+"%";
-        drawCompactLabel(INFO_TEXT_X,155,progress.c_str(),150);
-        renderer_.drawRect(154,145,197,9,true);
-        if(percent>0)renderer_.fillRect(155,146,195*percent/100,7,true);
-      } else {
+        drawCompactLabel(INFO_TEXT_X,155-up,progress.c_str(),150);
+        drawBar(154,145-up,197,percent);
+      } else if(!books::uiThemed()) {
         drawCompactLabel(INFO_TEXT_X,155,localInfoResume_?"Resume reading":"Open book",150);
       }
-      renderer_.drawLine(15,164,359,164,true);
-      const int step=std::max(19,ui.available()?ui.lineHeight(15)+2:19);
+      const int step=infoStep();
       for(size_t row=0;row<localInfoRoom_ && localInfoScroll_+row<localInfoLines_.size();++row) {
         const auto& line=localInfoLines_[localInfoScroll_+row];
-        const int y=INFO_BODY_Y+static_cast<int>(row)*step;
-        if(!uiDraw(18,y,line,15,345))drawSmallLine(18,y+15,line,326);
+        const int y=INFO_BODY_Y-up+static_cast<int>(row)*step;
+        if(!uiDraw(18,y,line,infoPx(),345))drawSmallLine(18,y+15,line,326);
       }
-      if(localInfoLines_.size()>localInfoRoom_) {
-        const int height=INFO_BODY_BOTTOM-INFO_BODY_Y;
-        const int thumb=std::max(8,int(height*localInfoRoom_/localInfoLines_.size()));
-        const int pos=INFO_BODY_Y+int((height-thumb)*localInfoScroll_/(localInfoLines_.size()-localInfoRoom_));
-        renderer_.fillRect(356,pos,3,thumb,true);
-      }
+      drawScroll(INFO_BODY_Y-up,infoBottom(),localInfoScroll_,localInfoRoom_,localInfoLines_.size());
       return;
     }
     if(libraryMenu_==LibraryMenu::Name) {
-      renderer_.drawRect(12,78,350,28,true);
+      drawField(12,78,350,28);
       auto name=collectionInput_;
       drawRowLabel(20,78,28,fitWidth(name,330).c_str());
       for(size_t i=0;i<SEARCH_KEY_COUNT;++i) {
         const int x=KB_X+static_cast<int>(i%4)*(KB_W+KB_GAP);
         const int y=KB_Y+static_cast<int>(i/4)*(KB_H+KB_GAP);
         drawRowLabel(x+8,y,KB_H,keypad_.label(static_cast<int>(i)).c_str());
-        renderer_.drawRect(x,y,KB_W,KB_H,true);
+        drawField(x,y,KB_W,KB_H);
         if(i==searchKey_)books::paintSelection(display_,x,y,KB_W,KB_H);
       }
       return;
@@ -5003,16 +5026,22 @@ class CardShelf {
     const auto labels=libraryLabels();
     const bool series=libraryMenu_==LibraryMenu::Series;
     const size_t rows=series?seriesRows_.size():labels.size();
-    const auto page=(libraryChoice_/VISIBLE_ROWS)*VISIBLE_ROWS;
-    for(size_t row=0;row<VISIBLE_ROWS && page+row<rows;++row) {
-      const auto& label=series?seriesRows_[page+row]->second.label:labels[page+row];
-      const auto count=series?std::to_string(seriesRows_[page+row]->second.volumes.size()):std::string();
-      drawListRow(TOP_Y+static_cast<int>(row)*ROW_H,label,count,page+row==libraryChoice_);
+    const auto page=(libraryChoice_/visibleRows())*visibleRows();
+    for(size_t row=0;row<visibleRows() && page+row<rows;++row) {
+      const size_t index=page+row;
+      const int y=topY()+static_cast<int>(row)*rowH();
+      const auto& label=series?seriesRows_[index]->second.label:labels[index].text;
+      const auto count=series?std::to_string(seriesRows_[index]->second.volumes.size()):std::string();
+      if(!series && labels[index].ticked)books::drawTick(display_,y,rowH());
+      drawListRow(y,label,count,index==libraryChoice_,!series && labels[index].into);
     }
-    if(!rows)drawRowLabel(20,106,32,libraryMenu_==LibraryMenu::Series?
+    if(!rows)drawRowLabel(books::uiMetrics().textX,106-lift(),32,libraryMenu_==LibraryMenu::Series?
         (seriesScan_<books_.size()?"Indexing series...":"No series"):"No collections");
-    if(page>=VISIBLE_ROWS)drawRowLabel(49,269,38,"<");
-    if(page+VISIBLE_ROWS<rows)drawRowLabel(306,269,38,">");
+    if(books::uiThemed())books::paintScroll(display_,int(page),int(visibleRows()),int(rows),topY());
+    else {
+      if(page>=visibleRows())drawRowLabel(49,269,38,"<");
+      if(page+visibleRows()<rows)drawRowLabel(306,269,38,">");
+    }
   }
   static std::string activityCount(uint64_t count,const char* unit) {
     return std::to_string(count)+" "+books::tr(unit);
@@ -5023,26 +5052,27 @@ class CardShelf {
   }
   void paintActivity() {
     if(activityScreen_==ActivityScreen::ByBook) {
-      if(activityBooks_.empty())drawRowLabel(22,TOP_Y,ROW_H,"No reading activity");
-      const auto start=activityRow_/VISIBLE_ROWS*VISIBLE_ROWS;
-      for(size_t i=start;i<activityBooks_.size() && i<start+VISIBLE_ROWS;++i)
-        drawListRow(TOP_Y+static_cast<int>(i-start)*ROW_H,activityBooks_[i]->title,
+      if(activityBooks_.empty())drawRowLabel(books::uiMetrics().textX,topY(),rowH(),"No reading activity");
+      const auto start=activityRow_/visibleRows()*visibleRows();
+      for(size_t i=start;i<activityBooks_.size() && i<start+visibleRows();++i)
+        drawListRow(topY()+static_cast<int>(i-start)*rowH(),activityBooks_[i]->title,
                    activitySummary(activityBooks_[i]->totals),i==activityRow_);
+      books::paintScroll(display_,int(start),int(visibleRows()),int(activityBooks_.size()),topY());
       return;
     }
     const auto date=books::readingDay(std::time(nullptr));
     const auto today=activityStats_->totals(date);
     if(activityScreen_==ActivityScreen::Statistics) {
       const auto week=activityStats_->totals(date,7);
-      drawListRow(TOP_Y,books::tr("Today"),activitySummary(today),false);
-      drawListRow(TOP_Y+ROW_H,books::tr("Last 7 days"),activitySummary(week),false);
+      drawListRow(topY(),books::trTitle("Today"),activitySummary(today),false);
+      drawListRow(topY()+rowH(),books::trTitle("Last 7 days"),activitySummary(week),false);
       const uint64_t averagePages=(week.pages*10+3)/7;
       const std::string pages=std::to_string(averagePages/10)+"."+
           activityCount(averagePages%10,"pages");
-      drawListRow(TOP_Y+2*ROW_H,books::tr("Daily average (7 days)"),
+      drawListRow(topY()+2*rowH(),books::trTitle("Daily average (7 days)"),
           activityCount(week.seconds/7/60,"min")+" "+activityCount(week.seconds/7%60,"sec")+
           "  |  "+pages,false);
-      drawListRow(TOP_Y+3*ROW_H,books::tr("By book"),{},true);
+      drawListRow(topY()+3*rowH(),books::trTitle("By book"),{},true,true);
       return;
     }
     const auto goalProgress=[](uint64_t done,unsigned target,const char* unit) {
@@ -5050,64 +5080,34 @@ class CardShelf {
       return std::to_string(done)+" / "+activityCount(target,unit);
     };
     const auto [streak,longest]=activityStats_->streaks(date);
-    drawListRow(TOP_Y,books::tr("Daily minute goal"),
+    drawListRow(topY(),books::trTitle("Daily minute goal"),
         goalProgress(today.seconds/60,readingGoals_.minutes,"min"),activityRow_==0);
-    drawListRow(TOP_Y+ROW_H,books::tr("Daily page goal"),
+    drawListRow(topY()+rowH(),books::trTitle("Daily page goal"),
         goalProgress(today.pages,readingGoals_.pages,"pages"),activityRow_==1);
-    drawListRow(TOP_Y+2*ROW_H,books::tr("Current streak"),activityCount(streak,"days"),false);
-    drawListRow(TOP_Y+3*ROW_H,books::tr("Longest streak"),activityCount(longest,"days"),false);
+    drawListRow(topY()+2*rowH(),books::trTitle("Current streak"),activityCount(streak,"days"),false);
+    drawListRow(topY()+3*rowH(),books::trTitle("Longest streak"),activityCount(longest,"days"),false);
   }
   void paint() {
     renderer_.clearScreen(0xff);
-    // Fixed title and footer are outside both the home and file-list regions.
-    // Invert the header raster so its text stays white on the dark title bar.
-    const char* title=activityScreen_==ActivityScreen::Statistics?"Reading statistics":
-        activityScreen_==ActivityScreen::ByBook?"Reading by book":
-        activityScreen_==ActivityScreen::Goals?"Streaks and goals":
-        jumpOpen_?"A-Z":fontManager_?"Font Store":optionsOpen_?"Options":onlineMode_?"Online":"Books";
-    if(books::uiTheme().active()) {
-      // Q2 Pod's bar: 26 px, the title centred in the bar's face size.
-      int width=0;
-      auto& ui=books::UiText::instance();
-      if(ui.available() && ui.drawable(books::tr(title))) {  // Q2 Pod's 21 px bar title
-        const std::string name=books::tr(title);
-        uiDraw((375-ui.width(name,19))/2,(26-ui.lineHeight(19))/2,name,19,362);
-        books::paintBar(display_,0,0,375,26);
-        width=-1;
-      }
-      else {
-        const auto* p=reinterpret_cast<const unsigned char*>(books::tr(title));
-        while(*p) {
-          const uint32_t cp=utf8NextCodepoint(&p);
-          int32_t advance=0;int top=0;
-          if(renderer_.getCodepointMetrics(menuLanguageFont.glyphSlot(1,cp),cp,
-                                           EpdFontFamily::REGULAR,advance,top))
-            width+=fp4::toPixel(advance*170/256);
-        }
-      }
-      if(width>=0) {
-        drawCompactLabel((375-width)/2,19,title,170);
-        books::paintBar(display_,0,0,375,26);
-      }
-    } else {
-      // Centred, as the themed bar: the strip's ends are under the glass.
-      drawRowLabel((375-renderer_.getTextWidth(1,books::tr(title)))/2,0,39,title);
-      books::paintBar(display_,0,0,375,39);  // the title strip
+    const std::string title=pageTitle();
+    if(!books::drawBarTitle(display_,title,barH())) {
+      const std::string name=fitWidth(title,280);
+      drawRowLabel((375-renderer_.getTextWidth(1,name.c_str()))/2,0,barH(),name.c_str());
     }
+    books::paintBar(display_,0,0,375,barH());
     if(fontManager_) {
-      drawRowLabel(16,39,35,"Font packs");
-      renderer_.drawLine(15,74,359,74,true);
-      const size_t start=(fontSelection_/VISIBLE_ROWS)*VISIBLE_ROWS;
-      for(size_t row=0;row<VISIBLE_ROWS && start+row<books::fontPackCount;++row) {
+      const size_t start=(fontSelection_/visibleRows())*visibleRows();
+      for(size_t row=0;row<visibleRows() && start+row<books::fontPackCount;++row) {
         const size_t index=start+row;
         const auto& pack=books::fontPacks[index];
         char size[40]{};
         std::snprintf(size,sizeof size,"%.1f MiB",double(pack.bytes)/1048576.);
         const std::string detail=books::fontPackHasFiles(pack)?
-            books::tr(fontRemoveArmed_ && index==fontSelection_?"Confirm remove font":"Remove font"):
+            books::trTitle(fontRemoveArmed_ && index==fontSelection_?"Confirm remove font":"Remove font"):
             std::string(books::tr("Download"))+"  "+size;
-        drawListRow(TOP_Y+static_cast<int>(row)*ROW_H,books::tr(pack.label),detail,index==fontSelection_);
+        drawListRow(topY()+static_cast<int>(row)*rowH(),books::tr(pack.label),detail,index==fontSelection_);
       }
+      books::paintScroll(display_,int(start),int(visibleRows()),int(books::fontPackCount),topY());
     } else if(libraryMenu_!=LibraryMenu::None) {
       paintLibraryMenu();
     } else if(jumpOpen_) {
@@ -5117,48 +5117,43 @@ class CardShelf {
     } else if(optionsOpen_) {
       const std::array<std::string,OPTION_COUNT> labels{
         books::tr("Sort"),books::tr("Browse Style"),books::tr("Font Store"),books::tr("Online"),
-        books::tr("Reading statistics"),books::tr("Streaks and goals")};
+        books::trTitle("Reading statistics"),books::trTitle("Streaks and goals")};
       const std::array<std::string,OPTION_COUNT> details{
-        books::tr(books::shelfSortLabel(sortMode_)),books::tr(viewLabel()),{},{},{},{}};
-      const int start=optionSelection_/VISIBLE_ROWS*VISIBLE_ROWS;
-      for(int row=start;row<OPTION_COUNT && row<start+VISIBLE_ROWS;++row)
-        drawListRow(TOP_Y+(row-start)*ROW_H,labels[row],details[row],row==optionSelection_);
+        books::trTitle(books::shelfSortLabel(sortMode_)),books::trTitle(viewLabel()),{},{},{},{}};
+      const int visible=static_cast<int>(visibleRows()),start=optionSelection_/visible*visible;
+      for(int row=start;row<OPTION_COUNT && row<start+visible;++row)
+        drawListRow(topY()+(row-start)*rowH(),labels[row],details[row],row==optionSelection_,details[row].empty());
+      books::paintScroll(display_,start,visible,OPTION_COUNT,topY());
     } else if(serverScreen()) {
       paintServers();
     } else if(onlineMode_ && !searchEditing_ && detailsOpen_) {
       paintDetails();
     } else if(onlineMode_ && !searchEditing_) {
-      // Placed as Home's header is: drawn at y 49 its glyphs crossed the rule.
-      drawRowLabel(16,39,35,
-          clippedLabel(onlineTitle_.empty()?"Online library":onlineTitle_,35).c_str());
-      renderer_.drawLine(15,74,359,74,true);
       if(onlineEntries_.empty()) {
         renderer_.drawText(1,20,120,books::tr("No EPUBs or folders"));
       }
-      const size_t start=(onlineSelection_/VISIBLE_ROWS)*VISIBLE_ROWS;
-      for(size_t row=0;row<VISIBLE_ROWS && start+row<onlineEntries_.size();++row) {
+      const size_t start=(onlineSelection_/visibleRows())*visibleRows();
+      for(size_t row=0;row<visibleRows() && start+row<onlineEntries_.size();++row) {
         const size_t index=start+row;
-        const int y=TOP_Y+static_cast<int>(row)*ROW_H;
+        const int y=topY()+static_cast<int>(row)*rowH();
         const bool active=index==onlineSelection_;
         const auto& entry=onlineEntries_[index];
-        const std::string prefix=
-          entry.kind==books::OpdsEntry::Kind::Epub?"[EPUB] ":
-          entry.kind==books::OpdsEntry::Kind::Search?"[FIND] ":
-          entry.kind==books::OpdsEntry::Kind::More?">> ":"[DIR] ";
-        drawListRow(y,clippedLabel(prefix+entry.title,31),entry.author,active);
+        const bool own=entry.kind==books::OpdsEntry::Kind::Search || entry.kind==books::OpdsEntry::Kind::More;
+        drawListRow(y,own?books::trTitle(entry.title):entry.title,entry.author,active,true);
       }
+      books::paintScroll(display_,int(start),int(visibleRows()),int(onlineEntries_.size()),topY());
     } else if(!browsing_) {
-      drawRowLabel(16,39,35,"Home");
       constexpr int textX=88;
+      const int up=lift();
       const bool multiple=recentIndices_.size()>1;
       const int textRight=multiple?HOME_NAV_X-8:HOME_CARD_RIGHT-4;
       const int textWidth=textRight-textX;
-      renderer_.drawLine(15,HOME_CARD_TOP,HOME_CARD_RIGHT,HOME_CARD_TOP,true);
       if(!books_.empty()) {
-        drawBookCover(HOME_COVER_X,HOME_COVER_Y,current_,HOME_COVER_W,HOME_COVER_H);
+        drawBookCover(HOME_COVER_X,HOME_COVER_Y-up,current_,HOME_COVER_W,HOME_COVER_H);
         const auto& info=details(current_);
         const auto& title=info.title.empty()?books_[current_].label:info.title;
-        drawCompactLabel(textX,94,recentIndices_.empty()?"Current book":"Recently read",145,textRight);
+        drawCompactLabel(textX,94-up,books::trTitle(recentIndices_.empty()?"Current book":"Recently read").c_str(),145,textRight);
+        books::paintQuiet(display_,textX,HOME_COVER_Y-up-2,textWidth,20);
         auto& ui=books::UiText::instance();
         const auto line=[&](const std::string& value,int y,int px,int scale) {
           if(value.empty())return;
@@ -5167,46 +5162,40 @@ class CardShelf {
           else if(!drawSmallLine(textX,y+px,value,textWidth,scale))
             drawCompactLabel(textX,y+px,value.c_str(),scale,textRight);
         };
-        line(title,98,19,192);
-        line(info.author,121,14,150);
+        line(title,98-up,books::uiThemed()?20:19,192);
+        line(info.author,121-up,shelfSmallPx(),150);
+        books::paintQuiet(display_,textX,121-up,textWidth,20);
         uint32_t ppm=0;
         if(books::loadShelfProgress(books_[current_].path,ppm)) {
           const unsigned percent=std::min(ppm,1000000u)/10000u;
           const auto label=std::to_string(percent)+"%";
-          drawCompactLabel(textX,155,label.c_str(),138,textX+48);
-          const int barX=textX+52,barW=textRight-barX;
-          renderer_.drawRect(barX,145,barW,9,true);
-          if(percent)renderer_.fillRect(barX+1,146,(barW-2)*percent/100,7,true);
+          drawCompactLabel(textX,155-up,label.c_str(),138,textX+48);
+          drawBar(textX+52,145-up,textRight-textX-52,static_cast<int>(percent));
         }
         if(multiple) {
-          renderer_.drawLine(HOME_NAV_X-3,82,HOME_NAV_X-3,158,true);
-          if(recentChoice_>0)drawCompactLabel(300,115,"<",176,HOME_NAV_MID);
-          if(recentChoice_+1<recentIndices_.size())drawCompactLabel(337,115,">",176,HOME_CARD_RIGHT);
-          const auto page=std::to_string(recentChoice_+1)+"/"+std::to_string(recentIndices_.size());
-          drawCompactLabel(298,145,page.c_str(),138,HOME_CARD_RIGHT);
-          if(homeSelection_==-1)books::paintSelection(display_,HOME_NAV_X,83,HOME_CARD_RIGHT-HOME_NAV_X,75);
+          if(recentChoice_>0)drawCompactLabel(302,125-up,"<",240,HOME_NAV_MID);
+          if(recentChoice_+1<recentIndices_.size())drawCompactLabel(334,125-up,">",240,HOME_CARD_RIGHT);
+          if(homeSelection_==-1)books::paintSelection(display_,HOME_NAV_X,83-up,HOME_CARD_RIGHT-HOME_NAV_X,75);
         }
       } else {
-        drawRowLabel(20,90,50,"No books yet");
+        drawRowLabel(books::uiMetrics().textX,90-up,50,"No books yet");
       }
-      renderer_.drawLine(15,HOME_CARD_BOTTOM,HOME_CARD_RIGHT,HOME_CARD_BOTTOM,true);
       static constexpr const char* homeLabels[]={"Continue reading","Browse files","Options"};
       for(int row=books_.empty()?1:0;row<static_cast<int>(std::size(homeLabels));++row) {
-        const int y=HOME_TOP_Y+row*HOME_ROW_STEP;
-        drawRowLabel(22,y,HOME_ROW_H,homeLabels[row]);
-        if(homeSelection_==row)books::paintSelection(display_,12,y,350,HOME_ROW_H);
+        const int y=homeTop()+row*homeRowStep();
+        drawRowLabel(books::uiMetrics().textX,y,homeRowH(),books::trTitle(homeLabels[row]).c_str());
+        books::drawChevron(display_,y,homeRowH(),homeSelection_==row);
+        if(homeSelection_==row)books::paintSelection(display_,12,y,350,homeRowH());
       }
     } else if(searchEditing_) {
       // The Q2's T9 keyboard: field, the open key's letters, 4x4 keypad.
-      static const char* const fieldNames[4]={"Server name","Catalog URL","User name","Password"};
-      drawCompactLabel(16,56,fieldEditing_?fieldNames[std::min<size_t>(fieldIndex_,3)]:
-                       onlineSearching_?"Search catalog":"Search library",176);
-      char count[48];
-      if(fieldEditing_)std::snprintf(count,sizeof(count),"%s",books::tr("Done: keep"));
-      else if(onlineSearching_)std::snprintf(count,sizeof(count),"Done: search");
-      else std::snprintf(count,sizeof(count),books::tr("%zu / %zu books"),visible_.size()-1,books_.size());
-      drawCompactLabel(232,56,count,136);
-      renderer_.drawRect(12,62,351,28,true);
+      if(!fieldEditing_ && !onlineSearching_) {
+        char count[48];
+        std::snprintf(count,sizeof(count),books::tr("%zu / %zu books"),visible_.size()-1,books_.size());
+        drawCompactLabel(20,56,count,136);
+        books::paintQuiet(display_,0,40,375,20);
+      }
+      drawField(12,62,351,28);
       const int pending=keypad_.pendingKey();
       std::string shown=searchQuery_;
       if(fieldEditing_ && fieldIndex_==3)  // a password: only the open letter shows
@@ -5244,8 +5233,8 @@ class CardShelf {
         const std::string label=keypad_.label(key);
         // Function keys are dark, as Q2's; the wheel's key is inverted.
         if(!fn) {
-          renderer_.drawRect(x,y,KB_W,KB_H,true);
-          renderer_.drawLine(x+1,y+KB_H,x+KB_W-1,y+KB_H,true);  // the key's foot
+          drawField(x,y,KB_W,KB_H);
+          if(!books::uiThemed())renderer_.drawLine(x+1,y+KB_H,x+KB_W-1,y+KB_H,true);  // the key's foot
         }
         int width=0;
         const int scale=label.size()>3?150:176;
@@ -5256,38 +5245,40 @@ class CardShelf {
         }
         const int tx=x+(KB_W-width)/2;
         drawCompactLabel(tx,y+25,label.c_str(),scale);
-        // Function keys dark (Done as the selection when themed), as the
-        // Q2's own keyboard; the wheel's key is the selection.
-        if(fn)books::paintKey(display_,x,y,KB_W,KB_H,key==books::T9Keypad::Done);
+        // Function keys dark, as the Q2's own keyboard; the wheel's key is
+        // the selection.
+        if(fn)books::paintKey(display_,x,y,KB_W,KB_H);
         if(focus) {
           invertRect(x,y,KB_W,KB_H);
-          renderer_.drawRect(x-1,y-1,KB_W+2,KB_H+2,true);
+          if(!books::uiThemed())renderer_.drawRect(x-1,y-1,KB_W+2,KB_H+2,true);
         }
       }
     } else {
-      char count[64];
-      std::snprintf(count,sizeof(count),books::tr("Books: %zu/%zu"),visible_.size()-1,books_.size());
+      std::string where;
       if(folderMode()) {  // where you are instead of the count
-        std::string crumb=books::shelfBreadcrumb(folder_,24);
-        if(crumb.compare(0,5,"Books")==0)crumb=books::tr("Books")+crumb.substr(5);
-        drawCompactLabel(16,61,crumb.c_str(),145,146);
+        where=books::shelfBreadcrumb(folder_,24);
+        if(where.compare(0,5,"Books")==0)where=books::tr("Books")+where.substr(5);
       } else {
         const auto group=series_.find(seriesFilter_);
-        std::string filterLabel;
-        if(!collectionFilter_.empty())filterLabel=collectionFilter_;
-        else if(group!=series_.end())filterLabel=group->second.label;
-        if(favoritesFilter_)filterLabel=filterLabel.empty()?books::tr("Favorites"):"* "+filterLabel;
+        if(!collectionFilter_.empty())where=collectionFilter_;
+        else if(group!=series_.end())where=group->second.label;
+        if(favoritesFilter_)where=where.empty()?books::tr("Favorites"):"* "+where;
         if(statusFilter_!=books::ReadingStatusFilter::All) {
-          const std::string label=books::tr(books::readingStatusLabel(statusFilter_));
-          filterLabel=filterLabel.empty()?label:label+" / "+filterLabel;
+          const std::string label=books::trTitle(books::readingStatusLabel(statusFilter_));
+          where=where.empty()?label:label+" / "+where;
         }
-        if(!filterLabel.empty())drawCompactLabel(16,61,filterLabel.c_str(),145,146);
-        else drawCompactLabel(16,61,count,145,146);
       }
-      drawCompactLabel(155,61,"Search",145,227);
-      if(canJump())drawCompactLabel(243,61,"A-Z",145,283);
-      drawCompactLabel(301,61,"Library",145,360);
-      renderer_.drawLine(15,72,359,72,true);
+      if(where.empty()) {
+        char count[64];
+        std::snprintf(count,sizeof(count),books::tr("Books: %zu/%zu"),visible_.size()-1,books_.size());
+        where=count;
+      }
+      const int tools=books::uiThemed()?barH()+21:61,left=books::uiThemed()?22:16;
+      drawCompactLabel(left,tools,where.c_str(),145,146);
+      books::paintQuiet(display_,0,barH(),150,headH()-barH());
+      drawCompactLabel(155,tools,"Search",145,227);
+      if(canJump())drawCompactLabel(243,tools,"A-Z",145,283);
+      drawCompactLabel(301,tools,"Library",145,360);
       if(gridActive()) paintGrid();
       else if(flowActive()) {
         const size_t index=visible_[selected_];
@@ -5295,19 +5286,20 @@ class CardShelf {
         const books::ShelfDetails guideDetails{books::tr(books::userGuideLabel),books::userGuideSubtitle};
         const auto& info=guide?guideDetails:details(index);
         const auto title=info.title.empty()?books_[index].label:info.title;
-        const auto caption=[this](const std::string& value,int y,int px,int width) {
+        const auto caption=[this](const std::string& value,int y,int px,int width,bool quiet=true) {
           if(value.empty())return;
           auto& ui=books::UiText::instance();
           if(ui.available()&&ui.drawable(value)) {
             const auto text=fitWidth(value,width,px);
             uiDraw((375-ui.width(text,px))/2,y,text,px,375);
+            if(quiet)books::paintQuiet(display_,0,y,375,ui.lineHeight(px));
           } else {
             const auto text=fitWidth(value,width);
             drawRowLabel((375-renderer_.getTextWidth(1,text.c_str()))/2,y,20,text.c_str());
           }
         };
-        caption(title,243,19,275);
-        caption(info.author,266,15,235);
+        caption(title,243,books::uiThemed()?20:19,275,false);
+        caption(info.author,266,infoPx(),235);
         if(flowProgressIndex_!=index) {
           flowProgressIndex_=index;
           uint32_t ppm=0;
@@ -5315,17 +5307,17 @@ class CardShelf {
         }
         if(flowProgressPercent_>=0) {
           const auto percent=std::to_string(flowProgressPercent_)+"%";
-          caption(percent,287,14,135);
+          caption(percent,287,shelfSmallPx(),135);
         }
       } else {
-        const size_t start=(selected_/VISIBLE_ROWS)*VISIBLE_ROWS;
+        const size_t start=(selected_/visibleRows())*visibleRows();
         const size_t first=folderRows();
-        for(size_t row=0;row<VISIBLE_ROWS && start+row<rowCount();++row) {
+        for(size_t row=0;row<visibleRows() && start+row<rowCount();++row) {
           const size_t filtered=start+row;
-          const int y=TOP_Y+static_cast<int>(row)*ROW_H;
+          const int y=topY()+static_cast<int>(row)*rowH();
           const bool active=filtered==selected_;
           if(filtered<first) {
-            drawListRow(y,clippedLabel("[DIR] "+folders_[filtered],31),"",active);
+            drawListRow(y,folders_[filtered],"",active,true);
             continue;
           }
           const size_t index=visible_[filtered-first];
@@ -5334,27 +5326,30 @@ class CardShelf {
             continue;
           }
           const auto& info=details(index);
-          const std::string label=clippedLabel(
-              info.title.empty()?books_[index].label:info.title,26);
-          drawListRow(y,label,info.author,active);
+          drawListRow(y,info.title.empty()?books_[index].label:info.title,info.author,active);
         }
+        books::paintScroll(display_,int(start),int(visibleRows()),int(rowCount()),topY());
       }
     }
-    // The footer strip holds notices, page counts, and screen actions.
-    const bool activityPages=activityScreen_==ActivityScreen::ByBook &&
-        activityBooks_.size()>VISIBLE_ROWS;
-    const std::string footer=!notice_.empty()?clippedLabel(notice_,24)
-      :activityPages?std::to_string(activityRow_/VISIBLE_ROWS+1)+"/"+
-          std::to_string((activityBooks_.size()+VISIBLE_ROWS-1)/VISIBLE_ROWS)
-      :optionsOpen_ && !activityOpen() && !fontManager_?
-          std::to_string(optionSelection_/VISIBLE_ROWS+1)+"/"+
-          std::to_string((OPTION_COUNT+VISIBLE_ROWS-1)/VISIBLE_ROWS)
-      :detailsOpen()?(detailsOnCard_?"Show on card":"Download")
-      :libraryMenu_==LibraryMenu::Info?books::tr(localInfoResume_?"Resume reading":"Open book")
-      :browsing_ && !onlineMode_ && !searchEditing_ && !jumpOpen_ &&
-       libraryMenu_==LibraryMenu::None && visible_.size()==1 &&
-       (favoritesFilter_ || !collectionFilter_.empty() || !seriesFilter_.empty() || statusFilter_!=books::ReadingStatusFilter::All)?
-       books::tr("No books yet"):std::string();
+    const std::string action=detailsOpen() && !searchEditing_?(detailsOnCard_?"Show on card":"Download"):
+        libraryMenu_==LibraryMenu::Info?(localInfoResume_?"Resume reading":"Open book"):std::string();
+    const bool none=tools() && visible_.size()==1 &&
+        (favoritesFilter_ || !collectionFilter_.empty() || !seriesFilter_.empty() || statusFilter_!=books::ReadingStatusFilter::All);
+    if(books::uiThemed()) {
+      if(!action.empty()) {
+        const auto label=books::trTitle(action);
+        drawRowLabel(books::uiMetrics().textX,actionY(),books::uiMetrics().row,label.c_str());
+        books::drawChevron(display_,actionY(),books::uiMetrics().row,true);
+        invertRect(0,actionY(),375,books::uiMetrics().row);
+      }
+      const int y=!action.empty()?212:flowActive() || gridActive()?258:138;
+      if(!notice_.empty())books::paintToast(display_,books::tr(notice_),y);
+      else if(none)books::paintToast(display_,books::tr("No books yet"),y);
+      return;
+    }
+    // The footer strip holds notices and screen actions.
+    const std::string footer=!notice_.empty()?clippedLabel(books::tr(notice_),24)
+      :!action.empty()?books::trTitle(action):none?books::tr("No books yet"):std::string();
     if(!footer.empty()) {
       // Inset from the Q2's rounded bottom corners (MenuLayout::cornerX).
       const int lineH=renderer_.getLineHeight(1);
@@ -5363,47 +5358,78 @@ class CardShelf {
       books::paintBar(display_,0,269,375,51);  // the footer strip
     }
   }
+  std::string pageTitle() const {
+    static const char* const fieldNames[4]={"Server name","Catalog URL","User name","Password"};
+    switch(libraryMenu_) {
+      case LibraryMenu::Info:return books::trTitle("Book details");
+      case LibraryMenu::Collections:return books::trTitle("Collections");
+      case LibraryMenu::Collection:return collectionName_;
+      case LibraryMenu::Membership:return books::trTitle("Collection membership");
+      case LibraryMenu::Series:return books::trTitle("Series");
+      case LibraryMenu::StatusFilter:return books::trTitle("Reading status");
+      case LibraryMenu::StatusMark:return books::trTitle("Mark reading status");
+      case LibraryMenu::Name:return books::trTitle(collectionRename_?"Rename collection":"New collection");
+      case LibraryMenu::Tools:return books::trTitle("Library");
+      case LibraryMenu::None:break;
+    }
+    if(onlineMode_ && !optionsOpen_) {
+      if(searchEditing_)return books::trTitle(fieldEditing_?fieldNames[std::min<size_t>(fieldIndex_,3)]:"Search catalog");
+      if(onlineScreen_==OnlineScreen::Form)return books::trTitle(formIndex_<0?"New server":"Edit server");
+      if(onlineScreen_==OnlineScreen::Servers)
+        return books::trTitle(serverEditMode_?"Choose a server to edit":"Catalog servers");
+      return detailsOpen_?books::trTitle("Book details"):onlineTitle_;
+    }
+    return books::trTitle(
+        activityScreen_==ActivityScreen::Statistics?"Reading statistics":
+        activityScreen_==ActivityScreen::ByBook?"Reading by book":
+        activityScreen_==ActivityScreen::Goals?"Streaks and goals":
+        jumpOpen_?"A-Z":fontManager_?"Font Store":optionsOpen_?"Options":
+        searchEditing_?"Search library":"Books");
+  }
+  // A field or a key, before its selection.
+  void drawField(int x,int y,int w,int h) {
+    if(books::uiThemed())books::paintKey(display_,x,y,w,h);
+    else renderer_.drawRect(x,y,w,h,true);
+  }
+  // A book's progress.
+  void drawBar(int x,int y,int width,int percent) {
+    if(books::uiThemed())return books::paintProgress(display_,x,y,width,8,width*percent/100);
+    renderer_.drawRect(x,y,width,9,true);
+    if(percent>0)renderer_.fillRect(x+1,y+1,(width-2)*percent/100,7,true);
+  }
+  // Which of the text's lines, between top and bottom, show.
+  void drawScroll(int top,int bottom,size_t first,size_t shown,size_t total) {
+    if(total<=shown)return;
+    const int height=bottom-top,thumb=std::max(8,int(height*shown/total));
+    const int y=top+int((height-thumb)*first/(total-shown));
+    renderer_.fillRect(358,y,3,thumb,true);
+    books::paintQuiet(display_,358,y,3,thumb);
+  }
   // A catalog book: cover left, title and author right, the description
   // under them (the wheel scrolls it); OK downloads.
   void paintDetails() {
-    drawRowLabel(16,39,35,"Book details");
-    renderer_.drawLine(15,74,359,74,true);
-    constexpr int cx=16,cy=80,cw=books::OpdsCover::width,ch=books::OpdsCover::height;
-    renderer_.drawRect(cx-1,cy-1,cw+2,ch+2,true);
-    // Title: up to two lines in font 1, then the author in the small face.
-    std::string title=detailsEntry_.title;
-    int y=78;
-    for(int line=0;line<2 && !title.empty();++line) {
-      std::string part=title;
-      if(line==0 && renderer_.getTextWidth(1,part.c_str())>DETAILS_W) {
-        size_t cut=part.rfind(' ');
-        while(cut!=std::string::npos && cut>0 &&
-              renderer_.getTextWidth(1,part.substr(0,cut).c_str())>DETAILS_W)
-          cut=part.rfind(' ',cut-1);
-        if(cut!=std::string::npos && cut>0)part=part.substr(0,cut);
-      }
-      part=fitWidth(part,DETAILS_W);
-      renderer_.drawText(1,DETAILS_X,y,part.c_str(),true);
-      title=part.size()<title.size() && title.compare(0,part.size(),part)==0?
-          trimConnectedLeft(title.substr(part.size())):std::string();
-      y+=25;
+    const int cx=16,cy=80-lift(),cw=books::OpdsCover::width,ch=books::OpdsCover::height;
+    if(!books::uiThemed())renderer_.drawRect(cx-1,cy-1,cw+2,ch+2,true);
+    // Title: up to two lines, then the author and the description.
+    const auto line=[&](const std::string& text,int y,int px) {
+      if(!uiDraw(DETAILS_X,y,fitWidth(text,DETAILS_W,px),px,DETAILS_X+DETAILS_W))
+        (void)drawSmallLine(DETAILS_X,y+px,text,DETAILS_W,px>=20?192:150);
+    };
+    int y=cy-2;
+    const auto titles=wrapInfo(detailsEntry_.title,DETAILS_W,20);
+    for(size_t i=0;i<std::min<size_t>(2,titles.size());++i,y+=24)
+      line(i==1 && titles.size()>2?titles[i]+"...":titles[i],y,20);
+    if(!detailsEntry_.author.empty()) {
+      line(detailsEntry_.author,y,infoPx());
+      books::paintQuiet(display_,DETAILS_X,y,DETAILS_W,infoStep());
+      y+=infoStep();
     }
-    int base=y+18;
-    if(!detailsEntry_.author.empty() && drawSmallLine(DETAILS_X,base,detailsEntry_.author,DETAILS_W))
-      base+=20;
-    else base+=4;
-    renderer_.drawLine(DETAILS_X,base-12,360,base-12,true);
-    const int room=std::max(1,(262-base)/16+1);
+    y+=6;
+    const int bottom=infoBottom(),step=infoStep(),room=std::max(1,(bottom-y)/step);
     detailsRoom_=static_cast<size_t>(room);
     for(int i=0;i<room && detailsScroll_+static_cast<size_t>(i)<detailsLines_.size();++i)
-      (void)drawSmallLine(DETAILS_X,base+i*16,detailsLines_[detailsScroll_+static_cast<size_t>(i)],DETAILS_W);
-    if(detailsLines_.size()>static_cast<size_t>(room)) {  // a scroll bar beside the text
-      const int top=base-10,height=262-top;
-      const int thumb=std::max(8,height*room/static_cast<int>(detailsLines_.size()));
-      const int pos=top+static_cast<int>((height-thumb)*static_cast<long>(detailsScroll_)/
-          std::max<long>(1,static_cast<long>(detailsLines_.size())-room));
-      renderer_.fillRect(364,pos,3,thumb,true);
-    }
+      line(detailsLines_[detailsScroll_+static_cast<size_t>(i)],y+i*step,infoPx());
+    drawScroll(y,bottom,detailsScroll_,detailsRoom_,detailsLines_.size());
     if(detailsOnCard_)drawCompactLabel(cx,cy+ch+20,"On the card",140);
   }
   static std::string trimConnectedLeft(std::string text) {
@@ -5413,20 +5439,17 @@ class CardShelf {
   // The saved catalogs, or the form for one of them.
   void paintServers() {
     const bool form=onlineScreen_==OnlineScreen::Form;
-    const char* heading=form?(formIndex_<0?"New server":"Edit server"):
-        serverEditMode_?"Choose a server to edit":"Catalog servers";
-    drawRowLabel(16,39,35,heading);
-    renderer_.drawLine(15,74,359,74,true);
     const size_t rows=form?formRows():serverRows();
     const size_t pick=form?formSelection_:serverSelection_;
-    const size_t start=(pick/VISIBLE_ROWS)*VISIBLE_ROWS;
-    for(size_t row=0;row<VISIBLE_ROWS && start+row<rows;++row) {
+    const size_t start=(pick/visibleRows())*visibleRows();
+    for(size_t row=0;row<visibleRows() && start+row<rows;++row) {
       const size_t index=start+row;
-      const int y=TOP_Y+static_cast<int>(row)*ROW_H;
+      const int y=topY()+static_cast<int>(row)*rowH();
       std::string title,detail;
+      bool into=!form || index<4;
       if(form) {
         static const char* const labels[6]={"Name","URL","User","Password","Save","Delete server"};
-        title=books::tr(labels[index]);
+        title=books::trTitle(labels[index]);
         if(index<4) {
           std::string value=*formField(index);
           if(index==3)value=std::string(std::min<size_t>(value.size(),12),'*');
@@ -5434,18 +5457,19 @@ class CardShelf {
           else if(value.empty())value=books::tr("(none)");
           detail=value;
         }
-        if(index==5 && formDeleteArmed_)title=books::tr("Press again to delete");
+        if(index==5 && formDeleteArmed_)title=books::trTitle("Press again to delete");
       } else if(index<config_.servers.size()) {
         const auto& server=config_.servers[index];
         title=books::opdsServerLabel(server);
         const auto url=books::parseHttpUrl(server.url);
         detail=std::string(url.secure?"https://":"http://")+url.host+
                (server.username.empty()?"":"  ("+server.username+")");
-      } else if(serverEditMode_)title=books::tr("Cancel");
-      else if(index==config_.servers.size())title=books::tr("+ Add server");
-      else title=books::tr("Edit a server");
-      drawListRow(y,clippedLabel(title,31),detail,index==pick);
+      } else if(serverEditMode_)title=books::tr("Cancel"),into=false;
+      else if(index==config_.servers.size())title=books::trTitle("Add OPDS server");
+      else title=books::trTitle("Edit a server");
+      drawListRow(y,title,detail,index==pick,into);
     }
+    books::paintScroll(display_,int(start),int(visibleRows()),int(rows),topY());
   }
   FlowSlot& coverSlot(size_t index,size_t first,size_t end) {
     for(auto& slot:flowSlots_)if(slot.used && slot.index==index)return slot;
@@ -5481,12 +5505,12 @@ class CardShelf {
     const size_t start=jumpSelection_/JUMP_PAGE*JUMP_PAGE;
     for(size_t cell=0;cell<JUMP_PAGE && start+cell<jumpGroups_.size();++cell) {
       const int x=JUMP_X+int(cell%JUMP_COLS)*JUMP_W;
-      const int y=JUMP_Y+int(cell/JUMP_COLS)*JUMP_H;
+      const int y=JUMP_Y-lift()+int(cell/JUMP_COLS)*JUMP_H;
       const auto& label=jumpGroups_[start+cell].label;
       const auto& text=fitWidth(label,JUMP_W-14);
       drawRowLabel(x+7,y,JUMP_H-4,text.c_str());
       if(start+cell==jumpSelection_)books::paintSelection(display_,x,y,JUMP_W-4,JUMP_H-4);
-      else renderer_.drawRect(x,y,JUMP_W-4,JUMP_H-4,true);
+      else drawField(x,y,JUMP_W-4,JUMP_H-4);
     }
     if(start>=JUMP_PAGE)drawRowLabel(48,269,34,"<");
     if(start+JUMP_PAGE<jumpGroups_.size())drawRowLabel(305,269,34,">");
@@ -5512,7 +5536,9 @@ class CardShelf {
         title=info.title.empty()?books_[index].label:info.title;
         progress=gridSlot(index,start).progress;
       }
-      if(row==selected_)renderer_.drawRoundedRect(x,y,grid::tileWidth,grid::tileHeight-2,2,5,true);
+      if(books::uiThemed()) {
+        if(row==selected_)books::paintSelection(display_,x,y,grid::tileWidth,grid::tileHeight-2);
+      } else if(row==selected_)renderer_.drawRoundedRect(x,y,grid::tileWidth,grid::tileHeight-2,2,5,true);
       else renderer_.drawRect(x,y,grid::tileWidth,grid::tileHeight-2,true);
       if(progress>=0) {
         renderer_.drawLine(x+13,y+72,x+96,y+72,true);
@@ -5555,7 +5581,7 @@ class CardShelf {
     flowFrame_.resize(HalDisplay::PIXELS);
     if(!display_.composeColorFrame(flowFrame_.data(),flowFrame_.size()))return false;
     const int x=catalog?16:info?INFO_X:HOME_COVER_X;
-    const int y=catalog?80:info?INFO_Y:HOME_COVER_Y;
+    const int y=(catalog?80:info?INFO_Y:HOME_COVER_Y)-lift();
     const int width=catalog?books::OpdsCover::width:info?INFO_W:HOME_COVER_W;
     const int height=catalog?books::OpdsCover::height:info?INFO_H:HOME_COVER_H;
     books::grid::drawThumbnail(flowFrame_.data(),art,x,y,width,height);
@@ -5565,7 +5591,6 @@ class CardShelf {
     paint();
     if(!flowActive() && !gridActive()) {
       flowMoving_=false;flowTouch_=false;flowPosition_=float(selected_);
-      std::vector<uint8_t>().swap(flowAlpha_);
       for(auto& slot:flowSlots_)slot={};
       if(composeCoverFrame() && display_.presentColorFrame(flowFrame_.data(),flowFrame_.size()))return;
       std::vector<uint32_t>().swap(flowFrame_);
@@ -5581,14 +5606,9 @@ class CardShelf {
       display_.displayBuffer();
       return;
     }
-    const auto& theme=books::uiTheme();
-    const uint32_t paper=theme.active()?theme.box:0xffffff;
-    const uint32_t ink=theme.active()?theme.title:0;
-    flowFrame_.assign(HalDisplay::PIXELS,0xff000000u|paper);
-    flowAlpha_.resize(HalDisplay::PIXELS);
-    if(display_.currentAlpha(flowAlpha_.data()))
-      for(size_t i=0;i<flowFrame_.size();++i)
-        flowFrame_[i]=books::flow::mix(paper,ink,unsigned(flowAlpha_[i])*256/255);
+    flowFrame_.resize(HalDisplay::PIXELS);
+    if(!display_.composeColorFrame(flowFrame_.data(),flowFrame_.size())) {display_.displayBuffer();return;}
+    const uint32_t paper=flowFrame_[books::flow::top*HalDisplay::DISPLAY_WIDTH]&0xffffffu;
     std::array<size_t,8> rows{};
     size_t count=0;
     const int first=std::max(0,int(std::floor(flowPosition_-books::flow::reach)));
@@ -5869,7 +5889,7 @@ int runCardApp(const std::string& bookDir) {
       if(reader->handleSearchPreview(action,event))continue;
       if(syncDialog) {  // M4: which reading position to keep
         int pick=-1;
-        if(action==books::LogicalAction::Back)pick=2;
+        if(action==books::LogicalAction::Back)pick=0;
         else if(action==books::LogicalAction::Next || action==books::LogicalAction::Previous) {
           syncChoice=std::clamp(syncChoice+(action==books::LogicalAction::Next?1:-1),0,2);
           reader->showSyncConflict(syncChoice);
@@ -5882,8 +5902,8 @@ int runCardApp(const std::string& bookDir) {
         const auto conflict=reader->syncConflict();
         reader->clearSyncConflict();
         bool moved=false;
-        if(pick==0)moved=reader->applyRemoteProgress(conflict.remote);
-        else if(pick==1)(void)reader->pushReadingSync(true);
+        if(pick==1)moved=reader->applyRemoteProgress(conflict.remote);
+        else if(pick==2)(void)reader->pushReadingSync(true);
         if(moved){typeMenu=false;reader->present();}
         else reader->showTypographyMenu(typeSelection);
         continue;
@@ -5995,10 +6015,12 @@ int runCardApp(const std::string& bookDir) {
           reader->showLinksMenu(navigationSelection);
         } else if(action==books::LogicalAction::Confirm ||
                   event.kind==books::PhysicalKind::TouchUp) {
-          if(event.kind==books::PhysicalKind::TouchUp)
-            navigationSelection=std::clamp(
-                (navigationSelection/8)*8+(event.y-76)/24,
-                0,std::max(0,count-1));
+          if(event.kind==books::PhysicalKind::TouchUp) {
+            using L=books::MenuLayout;
+            const int tapped=L::itemAt(L::first(navigationSelection,count),count,event.y);
+            if(tapped<0)continue;
+            navigationSelection=tapped;
+          }
           if(count && navigationSelection<count &&
              reader->isFootnoteLink(links[navigationSelection])) {
             footnoteHref=links[navigationSelection];
@@ -6057,7 +6079,7 @@ int runCardApp(const std::string& bookDir) {
         } else if(action==books::LogicalAction::Confirm || event.kind==books::PhysicalKind::TouchUp) {
           if(event.kind==books::PhysicalKind::TouchUp) {
             using L=books::MenuLayout;
-            if(event.y<L::kBarH){dictionaryList=false;reader->showTypographyMenu(typeSelection);continue;}
+            if(event.y<L::barH()){dictionaryList=false;reader->showTypographyMenu(typeSelection);continue;}
             const int tapped=L::itemAt(L::first(dictionarySelection,count),count,event.y);
             if(tapped<0)continue;
             dictionarySelection=tapped;
@@ -6267,15 +6289,15 @@ int runCardApp(const std::string& bookDir) {
     }
     if(shelf->detailsOpen()) {
       const bool touch=event.kind==books::PhysicalKind::TouchUp;
-      if(action==books::LogicalAction::Back || (touch && event.y<73)) {
+      if(action==books::LogicalAction::Back || (touch && event.y<shelf->headH())) {
         shelf->closeDetails();shelf->present();continue;
       }
       if(action==books::LogicalAction::Next || action==books::LogicalAction::Previous) {
         if(shelf->change(action==books::LogicalAction::Next?1:-1))shelf->present();
         continue;
       }
-      // OK, or a tap on the footer (where "Download" is written).
-      if(action!=books::LogicalAction::Confirm && !(touch && event.y>=269))continue;
+      // OK, or a tap where "Download" is written.
+      if(action!=books::LogicalAction::Confirm && !(touch && event.y>=shelf->actionY()))continue;
     }
     if(shelf->onlineMode()) {
       if(action==books::LogicalAction::Back) {
@@ -6288,7 +6310,7 @@ int runCardApp(const std::string& bookDir) {
           shelf->present();
         continue;
       }
-      if(event.kind==books::PhysicalKind::TouchUp && event.y<73) {
+      if(event.kind==books::PhysicalKind::TouchUp && event.y<shelf->headH()) {
         shelf->returnFromOnline();shelf->present();continue;
       }
       bool activate=action==books::LogicalAction::Confirm;
@@ -6377,7 +6399,7 @@ int runCardApp(const std::string& bookDir) {
     }
     if(!shelf->searching() && shelf->jumpShortcut(action,event)) {shelf->present();continue;}
     if(shelf->optionsOpen() && (action==books::LogicalAction::Back ||
-       (event.kind==books::PhysicalKind::TouchUp && event.y<74))) {
+       (event.kind==books::PhysicalKind::TouchUp && event.y<shelf->headH()))) {
       shelf->closeOptions();
       shelf->present();
       continue;

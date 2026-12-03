@@ -115,7 +115,6 @@ Catalog servers	Catalog servers	Máy chủ thư viện
 Choose a server to edit	Choose a server to edit	Chọn máy chủ để sửa
 New server	New server	Máy chủ mới
 Edit server	Edit server	Sửa máy chủ
-+ Add server	+ Add server	+ Thêm máy chủ
 Edit a server	Edit a server	Sửa máy chủ
 Name	Name	Tên
 User	User	Tài khoản
@@ -131,7 +130,7 @@ User name	User name	Tài khoản
 Done: keep	Done: keep	Done: giữ
 Server saved	Server saved	Đã lưu máy chủ
 Server deleted	Server deleted	Đã xóa máy chủ
-Add a OPDS server	Add a OPDS server	Thêm máy chủ OPDS
+Add OPDS server	Add OPDS server	Thêm máy chủ OPDS
 Up to 8 servers	Up to 8 servers	Tối đa 8 máy chủ
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: sửa   Back: hủy
 Type the catalog URL	Type the catalog URL	Hãy nhập địa chỉ

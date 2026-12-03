@@ -114,7 +114,6 @@ Catalog servers	Catalog servers	Server catalogo
 Choose a server to edit	Choose a server to edit	Scegli il server da modificare
 New server	New server	Nuovo server
 Edit server	Edit server	Modifica server
-+ Add server	+ Add server	+ Aggiungi server
 Edit a server	Edit a server	Modifica un server
 Name	Name	Nome
 User	User	Utente
@@ -130,7 +129,7 @@ User name	User name	Nome utente
 Done: keep	Done: keep	Done: tieni
 Server saved	Server saved	Server salvato
 Server deleted	Server deleted	Server eliminato
-Add a OPDS server	Add a OPDS server	Aggiungi server OPDS
+Add OPDS server	Add OPDS server	Aggiungi server OPDS
 Up to 8 servers	Up to 8 servers	Al massimo 8 server
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: modifica   Indietro: annulla
 Type the catalog URL	Type the catalog URL	Scrivi l'URL del catalogo

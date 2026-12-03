@@ -114,7 +114,6 @@ Catalog servers	Catalog servers	Серверы каталогов
 Choose a server to edit	Choose a server to edit	Выберите сервер
 New server	New server	Новый сервер
 Edit server	Edit server	Изменить сервер
-+ Add server	+ Add server	+ Добавить сервер
 Edit a server	Edit a server	Изменить сервер
 Name	Name	Имя
 User	User	Пользователь
@@ -130,7 +129,7 @@ User name	User name	Имя пользователя
 Done: keep	Done: keep	Done: оставить
 Server saved	Server saved	Сервер сохранён
 Server deleted	Server deleted	Сервер удалён
-Add a OPDS server	Add a OPDS server	Добавить сервер OPDS
+Add OPDS server	Add OPDS server	Добавить сервер OPDS
 Up to 8 servers	Up to 8 servers	Не больше 8 серверов
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: изменить   Назад: отмена
 Type the catalog URL	Type the catalog URL	Введите URL каталога

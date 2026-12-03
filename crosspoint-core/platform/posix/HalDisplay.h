@@ -27,6 +27,8 @@ class HalDisplay {
   void begin(bool seamless=false);
   void clearScreen(uint8_t color=0xFF) const;
   void drawImage(const uint8_t* bytes,uint16_t x,uint16_t y,uint16_t w,uint16_t h,bool fromProgmem=false) const;
+  // The zones that go over what was painted on composeColorFrame's frame.
+  void composeOver(uint32_t* frame) const;
   bool composeColorFrame(uint32_t* frame,size_t pixels);
   bool presentColorFrame(const uint32_t* frame,size_t pixels);
   void displayBuffer(RefreshMode mode=FAST_REFRESH,bool turnOffScreen=false);
@@ -76,14 +78,14 @@ class HalDisplay {
   uint32_t getBufferSize() const {return BUFFER_SIZE;}
   // Q2 Pod theme colours. The canvas stays 1 bit per pixel; at present time
   // each pixel takes the ink or paper colour of the last zone holding it,
-  // else the base palette. A zone may round its corners and give its paper
-  // one colour per row (a gradient, as Q2 Pod's Classic bars and bands).
+  // else the base palette. A zone may round its corners, or have no colours
+  // and dim what is under it.
   struct ColorZone {
     int16_t x=0,y=0,w=0,h=0;
-    uint8_t radius=0;
-    uint32_t ink=0,paper=0;   // 0xRRGGBB
-    const uint32_t* paperRows=nullptr;  // optional, rowCount colours top to bottom
-    uint8_t rowCount=0;
+    uint8_t radius=0,corners=3;  // 1 the top two, 2 the bottom two
+    uint32_t ink=0,paper=0;      // 0xRRGGBB
+    bool dim=false;
+    bool over=false;             // painted again over the covers: a toast
   };
   static constexpr int kMaxZones=64;
   void setPalette(uint32_t ink,uint32_t paper) {themed_=true;baseInk_=ink;basePaper_=paper;}

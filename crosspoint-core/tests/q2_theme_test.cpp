@@ -143,20 +143,25 @@ int main() {
   bw[0] |= 0x80;
   bw[40 * RB + 5] |= 0x80;  // x 40
   std::vector<uint32_t> fb(W * H);
-  const uint32_t rows[2] = {0x111111, 0x222222};
-  books::Q2Display::Zone zones[2] = {
-      {30, 30, 40, 40, 10, 0xff0000, 0x00ff00, nullptr, 0},   // rounded, flat
-      {0, 100, 10, 20, 0, 0x0000ff, 0, rows, 2},              // gradient rows
+  books::Q2Display::Zone zones[3] = {
+      {30, 30, 40, 40, 10, 3, 0xff0000, 0x00ff00, false},     // round
+      {0, 100, 40, 40, 10, 2, 0x0000ff, 0x123456, false},     // round at its bottom alone
+      {0, 200, 10, 20, 0, 3, 0, 0, true},                     // dimmed
   };
-  assert(books::Q2Display::presentThemed(bw.data(), bw.size(), fb.data(), fb.size(), 0x000000, 0xffffff, zones, 2));
+  assert(books::Q2Display::presentThemed(bw.data(), bw.size(), fb.data(), fb.size(), 0x000000, 0xffffff, zones, 3));
   assert(fb[0] == 0xff000000u);                     // base ink
   assert(fb[1] == 0xffffffffu);                     // base paper
   assert(fb[40 * W + 40] == 0xffff0000u);           // zone ink
   assert(fb[50 * W + 50] == 0xff00ff00u);           // zone paper
-  const uint32_t edge = fb[32 * W + 32];            // the corner's edge: part zone, part base
+  const uint32_t edge = fb[32 * W + 33];            // the corner's edge: part zone, part base
   assert(edge != 0xff00ff00u && edge != 0xffffffffu && (edge & 0xff00u) == 0xff00u);
   assert(fb[30 * W + 30] == 0xffffffffu);           // outside the rounded corner: base
-  assert(fb[100 * W + 0] == 0xff111111u && fb[119 * W + 0] == 0xff222222u);  // gradient
+  assert(fb[100 * W + 0] == 0xff123456u && fb[139 * W + 0] == 0xffffffffu);
+  assert(fb[200 * W + 0] == 0xff7f7f7fu && fb[220 * W + 0] == 0xffffffffu);
+  // One zone again, over what was painted after it: a toast on a cover.
+  fb[50 * W + 50] = fb[30 * W + 30] = 0xff336699u;
+  books::Q2Display::paintZone(bw.data(), fb.data(), zones[0], nullptr);
+  assert(fb[50 * W + 50] == 0xff00ff00u && fb[30 * W + 30] == 0xff336699u);
   std::puts("Books Q2 Pod theme: PASS");
   return 0;
 }

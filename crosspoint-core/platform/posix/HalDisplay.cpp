@@ -121,6 +121,9 @@ static books::Q2PagePresenter& sharedPresenter() {
   (void)opened;
   return presenter;
 }
+static books::Q2Display::Zone presented(const HalDisplay::ColorZone& z) {
+  return {z.x,z.y,z.w,z.h,z.radius,z.corners,z.ink,z.paper,z.dim};
+}
 bool HalDisplay::composeColorFrame(uint32_t* frame,size_t pixels) {
   if(!frame || pixels!=PIXELS || !raster_ || !inkRaster_ || loaned_)return false;
   for(unsigned i=0;i<BUFFER_SIZE;++i)inkRaster_[i]=static_cast<uint8_t>(~raster_[i]);
@@ -132,12 +135,14 @@ bool HalDisplay::composeColorFrame(uint32_t* frame,size_t pixels) {
   if(!themed_)
     return books::Q2Display::presentBW(inkRaster_.get(),BUFFER_SIZE,frame,pixels,0,inverted_,levels);
   books::Q2Display::Zone zones[kMaxZones];
-  for(int i=0;i<zoneCount_;++i) {
-    const auto& z=zones_[i];
-    zones[i]={z.x,z.y,z.w,z.h,z.radius,z.ink,z.paper,z.paperRows,z.rowCount};
-  }
+  for(int i=0;i<zoneCount_;++i)zones[i]=presented(zones_[i]);
   return books::Q2Display::presentThemed(inkRaster_.get(),BUFFER_SIZE,frame,pixels,
                                          baseInk_,basePaper_,zones,zoneCount_,levels);
+}
+void HalDisplay::composeOver(uint32_t* frame) const {
+  for(int i=0;themed_ && i<zoneCount_;++i)
+    if(zones_[i].over)
+      books::Q2Display::paintZone(inkRaster_.get(),frame,presented(zones_[i]),alpha_ && expect_?shown_.get():nullptr);
 }
 bool HalDisplay::presentColorFrame(const uint32_t* frame,size_t pixels) {
   return frame && pixels==PIXELS && sharedPresenter().presentARGB(frame,pixels);
@@ -157,10 +162,7 @@ void HalDisplay::displayBuffer(RefreshMode,bool) {
   if(themed_) {
     std::vector<books::Q2Display::Zone> zones;
     zones.reserve(static_cast<size_t>(zoneCount_));
-    for(int i=0;i<zoneCount_;++i) {
-      const auto& z=zones_[i];
-      zones.push_back({z.x,z.y,z.w,z.h,z.radius,z.ink,z.paper,z.paperRows,z.rowCount});
-    }
+    for(int i=0;i<zoneCount_;++i)zones.push_back(presented(zones_[i]));
     if(!presenter.presentThemed(inkRaster_.get(),BUFFER_SIZE,baseInk_,basePaper_,
                                 zones.data(),zones.size(),levels))
       std::fputs("Books: framebuffer publish failed\n",stderr);

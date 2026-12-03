@@ -1,7 +1,7 @@
-// Q2 Pod theme colours: Q2_POPUP parsing (the three styles, Classic's 64
-// stops, bad input), the look read from Q2 Pod's settings (themes, accents,
-// Light Mode, a card theme, bad files) and the zoned present (base palette,
-// zone colours, rounded corners, gradient rows).
+// Q2 Pod theme colours: Q2_POPUP parsing (the three styles, bad input), the
+// look read from Q2 Pod's settings (themes, accents, Light Mode, a card theme,
+// bad files), a pop-up's rows and the zoned present (base palette, zone
+// colours, rounded corners, dimming).
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -125,17 +125,23 @@ int main() {
   assert(m.style == UiTheme::Style::Modern && m.box == 0x1c1c1c && m.pick == 0x0a84ff && m.pickText == 0xffffff);
   auto n = books::parseUiTheme("minimal 000000 4a4a4a ffffff 8e8e93 ffffff ffffff");
   assert(n.style == UiTheme::Style::Minimal && n.text == 0x8e8e93);
-  std::string classic = "classic ffffff 5a595a 000000 000000 0080de ffffff";
-  for (int i = 0; i < 64; ++i) {
-    char c[8];
-    std::snprintf(c, sizeof c, " %06x", i < 32 ? 0xffffff - i : 0x0000ff + i);
-    classic += c;
+  // Classic's strip and band colours after the six are left alone, and may be cut short.
+  for (const char* more : {"", " cecbce cecbce 0081de"}) {
+    auto c = books::parseUiTheme((std::string("classic ffffff 5a595a 000000 000000 0080de ffffff") + more).c_str());
+    assert(c.style == UiTheme::Style::Classic && c.frame == 0x5a595a && c.pickText == 0xffffff);
   }
-  auto c = books::parseUiTheme(classic.c_str());
-  assert(c.style == UiTheme::Style::Classic && c.bar.size() == 32 && c.band.size() == 32);
-  assert(c.bar[0] == 0xffffff && c.band[31] == 0x0000ff + 63);
-  auto flat = books::parseUiTheme("classic ffffff 5a595a 000000 000000 0080de ffffff");
-  assert(flat.bar.size() == 1 && flat.band.size() == 1);  // no stops: flat colours
+  assert(!books::parseUiTheme("classic 1000000 5a595a 000000 000000 0080de ffffff").active());
+
+  // A pop-up: where its rows are, and the row tapped.
+  const auto box = books::popupBox(5);  // no theme: as Modern's
+  assert(box.x == 47 && box.w == 281 && box.h == 32 + 6 + 5 * 32 + 8 && box.y == (320 - box.h) / 2);
+  for (int row = 0; row < 5; ++row) {
+    assert(box.rowAt(47, box.rowY(row)) == row && box.rowAt(327, box.rowY(row) + 31) == row);
+    assert(box.rowAt(46, box.rowY(row)) == -1 && box.rowAt(328, box.rowY(row)) == -1);
+  }
+  assert(box.rowAt(187, box.rowY(0) - 1) == -1 && box.rowAt(187, box.rowY(5)) == -1);
+  assert(books::popupBox(3, 72).rowY(0) == books::popupBox(3, 72).y + 38 + 72);
+  assert(books::popupBox(0, 60, 331).x == 22 && books::popupBox(0, 60, 331).rowAt(187, 160) == -1);
 
   // Present: a 1-bit canvas with ink at (0,0) and (40,40).
   constexpr int W = books::Q2Display::Width, H = books::Q2Display::Height, RB = (W + 7) / 8;

@@ -5,11 +5,11 @@
 // pop-ups are painted in Q2_POPUP, the pop-up colours Q2 Pod starts a card
 // game with (docs/librespot.md in q2-pod):
 //   "<style> <box> <frame> <title> <text> <pick> <pick_text>" RRGGBB each,
-// as drawn, Light Mode included; style classic adds 32 colours for the title
-// strip's rows and 32 for the chosen row's band, which Books paints flat.
-//   classic  paper panel, flat band on the chosen row
+// as drawn, Light Mode included; style classic adds the rows of its title
+// strip and band, which Books paints flat, in Q2Look's colours.
+//   classic  paper panel, a title strip, a band on the chosen row
 //   modern   dark panel, accent bar on the chosen row
-//   minimal  dark panel, a dot beside the chosen row
+//   minimal  dark panel, a dot beside the chosen row, capitals
 // Without the variable (older firmware, tests) the app keeps its own look.
 // BOOKS_THEME (same format) overrides it, for tests and screenshots.
 #include <algorithm>
@@ -22,6 +22,7 @@
 
 #include "HalDisplay.h"
 #include "Q2Look.hpp"
+#include "UnicodeCase.hpp"
 
 namespace books {
 
@@ -29,7 +30,6 @@ struct UiTheme {
   enum class Style { None, Classic, Modern, Minimal };
   Style style = Style::None;
   uint32_t box = 0xffffff, frame = 0, title = 0, text = 0, pick = 0, pickText = 0xffffff;
-  std::vector<uint32_t> bar, band;  // Classic: 32 rows each
   bool active() const { return style != Style::None; }
 };
 
@@ -38,8 +38,7 @@ inline UiTheme parseUiTheme(const char* spec) {
   if (!spec || !*spec) return t;
   char style[16] = {};
   unsigned c[6] = {};
-  int used = 0;
-  if (std::sscanf(spec, "%15s %x %x %x %x %x %x%n", style, &c[0], &c[1], &c[2], &c[3], &c[4], &c[5], &used) != 7)
+  if (std::sscanf(spec, "%15s %x %x %x %x %x %x", style, &c[0], &c[1], &c[2], &c[3], &c[4], &c[5]) != 7)
     return t;
   for (unsigned v : c)
     if (v > 0xffffff) return t;
@@ -48,23 +47,6 @@ inline UiTheme parseUiTheme(const char* spec) {
   else if (!std::strcmp(style, "minimal")) t.style = UiTheme::Style::Minimal;
   else return t;
   t.box = c[0], t.frame = c[1], t.title = c[2], t.text = c[3], t.pick = c[4], t.pickText = c[5];
-  if (t.style == UiTheme::Style::Classic) {
-    const char* p = spec + used;
-    std::vector<uint32_t> rows;
-    unsigned v = 0;
-    int n = 0;
-    while (rows.size() < 64 && std::sscanf(p, " %x%n", &v, &n) == 1 && v <= 0xffffff) {
-      rows.push_back(v);
-      p += n;
-    }
-    if (rows.size() == 64) {  // "more fields may follow": ignore them
-      t.bar.assign(rows.begin(), rows.begin() + 32);
-      t.band.assign(rows.begin() + 32, rows.end());
-    } else {  // a classic theme without its stops: flat colours
-      t.bar.assign(1, t.box);
-      t.band.assign(1, t.pick);
-    }
-  }
   return t;
 }
 
@@ -96,6 +78,11 @@ inline const UiMetrics& uiMetrics() {
   return !uiThemed() ? none : uiClassic() ? classic : list;
 }
 
+// The face of text at |px|: a second line is stock regular in every theme.
+inline UiText& uiFace(int px) {
+  return uiClassic() && px <= uiMetrics().detailPx ? UiText::of(UiText::Face::Regular) : UiText::instance();
+}
+
 // A page's colours.
 inline void applyThemePalette(HalDisplay& display) {
   if (uiThemed()) display.setPalette(q2Look().ink, q2Look().page);
@@ -109,6 +96,10 @@ inline HalDisplay::ColorZone uiZone(int x, int y, int w, int h, uint32_t ink, ui
 // A caption in the theme's quiet colour (its text already drawn).
 inline void paintQuiet(HalDisplay& display, int x, int y, int w, int h) {
   if (uiThemed()) display.addZone(uiZone(x, y, w, h, q2Look().quiet, q2Look().page));
+}
+// A row's second line.
+inline void paintSecond(HalDisplay& display, int x, int y, int w, int h) {
+  if (uiThemed()) display.addZone(uiZone(x, y, w, h, q2Look().second, q2Look().page));
 }
 // The chosen row's second line, over its paintSelection.
 inline void paintPickQuiet(HalDisplay& display, int x, int y, int w, int h) {
@@ -162,15 +153,24 @@ inline void xorRect(HalDisplay& display, int x, int y, int w, int h) {
       fb[py * HalDisplay::DISPLAY_WIDTH_BYTES + px / 8] ^= static_cast<uint8_t>(0x80u >> (px & 7));
 }
 
-// The chosen row or key (its text already drawn as ink on paper). A row is
-// the theme's: edge to edge, or a pill with Corners round. Without a theme:
-// inverted, as before.
+// The chosen row (its text already drawn as ink on paper): edge to edge, or a
+// pill with Corners round, its first line lighter under Modern. Without a
+// theme: inverted, as before.
 inline void paintSelection(HalDisplay& display, int x, int y, int w, int h) {
   if (!uiThemed()) return xorRect(display, x, y, w, h);
   const auto& look = q2Look();
-  if (w < 200) display.addZone(uiZone(x, y, w, h, look.litInk, look.lit, 6));  // a key
-  else if (look.rounded) display.addZone(uiZone(6, y, HalDisplay::DISPLAY_WIDTH - 12, h, look.pickInk, look.pick, h / 2));
-  else display.addZone(uiZone(0, y, HalDisplay::DISPLAY_WIDTH, h, look.pickInk, look.pick));
+  const int radius = look.rounded ? h / 2 : 0;
+  x = look.rounded ? 6 : 0, w = HalDisplay::DISPLAY_WIDTH - 2 * x;
+  display.addZone(uiZone(x, y, w, h, look.pickInk, look.pick, radius));
+  if (look.pickTop != look.pick) display.addZone(uiZone(x + radius, y, w - 2 * radius, 1, look.pickInk, look.pickTop));
+}
+// The chosen tile of a grid: Minimal's card is 2 px in, with Corners' corners.
+inline void paintTile(HalDisplay& display, int x, int y, int w, int h) {
+  if (!uiThemed()) return xorRect(display, x, y, w, h);
+  const auto& look = q2Look();
+  const int in = look.theme == Q2Look::Minimal ? 2 : 0;
+  display.addZone(uiZone(x + in, y + in, w - 2 * in, h - 2 * in, look.pickInk, look.pick, in && look.rounded ? 6 : 0));
+  if (look.pickTop != look.pick) display.addZone(uiZone(x, y, w, 1, look.pickInk, look.pickTop));
 }
 
 // A highlighted word on the page: the theme's accent behind it; without a
@@ -203,10 +203,24 @@ inline bool drawBarTitle(HalDisplay& display, const std::string& title, int barH
   return true;
 }
 
-// A keypad key. Without a theme: inverted, as before.
-inline void paintKey(HalDisplay& display, int x, int y, int w, int h) {
+// A keypad key, at rest or the wheel's, or (|radius| 8) a field. Without a
+// theme: inverted, as before.
+inline void paintKey(HalDisplay& display, int x, int y, int w, int h, bool on = false, int radius = 10) {
   if (!uiThemed()) return xorRect(display, x, y, w, h);
-  display.addZone(uiZone(x, y, w, h, q2Look().ink, q2Look().rest, 6));
+  const auto& look = q2Look();
+  display.addZone(uiZone(x, y, w, h, on ? look.litInk : look.ink, on ? look.lit : look.rest, radius));
+}
+
+// A keypad key in Q2 Pod's look: its label in the middle. False, with nothing
+// drawn, without a theme or when the faces lack a character.
+inline bool drawKey(HalDisplay& display, int x, int y, int w, int h, const std::string& label, bool on) {
+  auto& ui = uiClassic() ? UiText::instance() : UiText::of(UiText::Face::Bold);
+  if (!uiThemed() || !ui.available() || !ui.drawable(label)) return false;
+  int px = uiMetrics().barPx;
+  while (px > 13 && ui.width(label, px) > w - 6) --px;
+  ui.draw(display, x + (w - ui.width(label, px)) / 2, y + (h - ui.lineHeight(px)) / 2, label, px, x + w);
+  paintKey(display, x, y, w, h, on);
+  return true;
 }
 
 // How far along: a flat bar, |filled| of its |w| pixels in the accent.
@@ -218,47 +232,115 @@ inline void paintProgress(HalDisplay& display, int x, int y, int w, int h, int f
 }
 
 // Q2 Pod's scroll bar: which |shown| of |total| rows, from |first|, the list
-// from |top| down shows.
-inline void paintScroll(HalDisplay& display, int first, int shown, int total, int top) {
+// from |top| to |bottom| shows.
+inline void paintScroll(HalDisplay& display, int first, int shown, int total, int top,
+                        int bottom = HalDisplay::DISPLAY_HEIGHT) {
   if (!uiThemed() || total <= shown) return;
   const auto& look = q2Look();
-  const int height = HalDisplay::DISPLAY_HEIGHT - top, thumb = std::max(24, height * shown / total);
+  if (look.classic()) top = std::max(top, 59), bottom = std::min(bottom, 261);  // clear of the glass's corners
+  const int height = bottom - top;
+  const int thumb = std::max(look.classic() ? 16 : 24, height * shown / total);
   const int y = top + (height - thumb) * first / (total - shown);
-  const uint32_t c = look.classic() ? (look.light ? 0x8f98a8 : 0x5f6673) : q2look::flip(0x808080, look.page, look.ink);
+  const uint32_t c = look.classic() ? (look.light ? 0x8f98a8 : 0x6e7380) : q2look::flip(0x808080, look.page, look.ink);
   if (look.classic()) display.addZone(uiZone(369, y, 4, thumb, c, c, 2));
   else display.addZone(uiZone(366, y, 8, thumb, c, c));
 }
 
-// A notice over the page, as Q2 Pod's toast; lower where a cover would hide it.
+// A notice over the page, and its covers, as Q2 Pod's toast. A hint that
+// stays goes at the page's foot (|y|), off what it is about.
 inline void paintToast(HalDisplay& display, const std::string& notice, int y = 138) {
   auto& ui = UiText::instance();
   if (!uiThemed() || !ui.available() || !ui.drawable(notice)) return;
-  constexpr int px = 22, h = 39;
-  const std::string text = ui.fit(notice, px, 270);
-  const int w = ui.width(text, px) + 44, x = (HalDisplay::DISPLAY_WIDTH - w) / 2;
+  constexpr int px = 22, step = 24;
+  auto lines = ui.wrap(notice, px, 287);
+  if (lines.size() > 3) lines.resize(3), lines[2] = ui.fit(lines[2] + " \u2026", px, 287);
+  int w = 44;
+  for (const auto& line : lines) w = std::max(w, ui.width(line, px) + 44);
+  const int x = (HalDisplay::DISPLAY_WIDTH - w) / 2, h = static_cast<int>(lines.size()) * step + 15;
   const auto& look = q2Look();
   display.clearRect(x, y, w, h);
-  ui.draw(display, x + 22, y + (h - ui.lineHeight(px)) / 2, text, px, x + w);
+  for (size_t i = 0; i < lines.size(); ++i) {
+    const int width = ui.width(lines[i], px), left = (HalDisplay::DISPLAY_WIDTH - width) / 2;
+    ui.draw(display, left, y + 8 + static_cast<int>(i) * step + (step - ui.lineHeight(px)) / 2, lines[i], px, left + width);
+  }
   const uint32_t paper = look.light ? look.page : 0, ink = look.light ? look.ink : 0xffffff;
-  display.addZone(uiZone(x, y, w, h, ink, q2look::flip(0x2b2b2b, paper, ink), 12));
+  auto zone = uiZone(x, y, w, h, ink, q2look::flip(0x2b2b2b, paper, ink), 12);
+  zone.over = true;
+  display.addZone(zone);
 }
 
-// A pop-up's panel over the page under it, and its frame.
-inline void paintPanel(HalDisplay& display, int x, int y, int w, int h, int thickness) {
-  const auto& t = uiTheme();
-  if (!t.active()) return;
-  display.addZone(uiZone(x, y, w, h, t.frame, t.frame));
-  display.addZone(uiZone(x + thickness, y + thickness, w - 2 * thickness, h - 2 * thickness, t.title, t.box));
+// Q2 Pod's pop-up (the popup() its games had): a title, |body| px of text,
+// then rows, in the middle of the dimmed page.
+struct PopupBox {
+  static constexpr int kRow = 32;
+  int x = 0, y = 0, w = 0, h = 0, first = 0, rows = 0;  // first: the first row's y
+  int rowY(int row) const { return first + row * kRow; }
+  // The row tapped, or -1.
+  int rowAt(int px, int py) const {
+    return px < x || px >= x + w || py < first || py >= rowY(rows) ? -1 : (py - first) / kRow;
+  }
+};
+inline PopupBox popupBox(int rows, int body = 0, int w = 281) {
+  const bool classic = uiTheme().style == UiTheme::Style::Classic;
+  PopupBox box;
+  const int top = PopupBox::kRow + (classic ? 1 : 6) + body;
+  box.w = w, box.rows = rows;
+  box.h = top + rows * PopupBox::kRow + (classic && rows ? 0 : 8);
+  box.x = (HalDisplay::DISPLAY_WIDTH - box.w) / 2, box.y = (HalDisplay::DISPLAY_HEIGHT - box.h) / 2;
+  box.first = box.y + top;
+  return box;
 }
-// A pop-up's chosen row: a bar, or Minimal's dot before it.
-inline void paintPopupRow(HalDisplay& display, int x, int y, int w, int h) {
+// The panel, with nothing in it, and |chosen|'s bar, band or dot.
+// |dotX|: where Minimal's is.
+inline void paintPopup(HalDisplay& display, const PopupBox& box, int chosen, int dotX = 76) {
   const auto& t = uiTheme();
-  if (!t.active()) return xorRect(display, x, y, w, h);
-  if (t.style != UiTheme::Style::Minimal) return display.addZone(uiZone(x, y, w, h, t.pickText, t.pick));
-  if (w < 100)  // too small for a dot beside it, so a light chip
-    return display.addZone(uiZone(x, y, w, h, t.box, t.pick, 4));
-  const int d = h >= 20 ? 8 : 6;
-  display.addZone(uiZone(x > d + 2 ? x - d - 1 : x + 1, y + (h - d) / 2, d, d, t.pick, t.pick, d / 2));
+  const int x = box.x, y = box.y, w = box.w, h = box.h, row = box.rowY(std::max(0, chosen));
+  display.clearRect(x - 1, y - 1, w + 2, h + 2);
+  if (!t.active()) {
+    xorRect(display, x, y, w, h);
+    display.clearRect(x + 2, y + 2, w - 4, h - 4);
+    return;
+  }
+  auto dim = uiZone(0, 0, HalDisplay::DISPLAY_WIDTH, HalDisplay::DISPLAY_HEIGHT, 0, 0);
+  dim.dim = true;
+  display.addZone(dim);
+  if (t.style == UiTheme::Style::Classic) {  // a line around, a title strip
+    const auto& look = q2Look();
+    constexpr int r = 12;
+    display.addZone(uiZone(x - 1, y - 1, w + 2, h + 2, t.frame, t.frame, r + 1));
+    display.addZone(uiZone(x, y, w, h, t.title, t.box, r));
+    auto strip = uiZone(x, y, w, PopupBox::kRow, t.title, look.bar, r);
+    strip.corners = 1;
+    display.addZone(strip);
+    display.addZone(uiZone(x, y + PopupBox::kRow, w, 1, t.frame, t.frame));
+    if (chosen < 0) return;
+    auto band = uiZone(x, row, w, PopupBox::kRow, look.pickInk, look.pick, chosen + 1 == box.rows ? r : 0);
+    band.corners = 2;
+    return display.addZone(band);
+  }
+  const bool modern = t.style == UiTheme::Style::Modern;
+  const int r = modern ? 12 : 6;
+  display.addZone(uiZone(x, y, w, h, t.frame, t.frame, r));
+  display.addZone(uiZone(x + 2, y + 2, w - 4, h - 4, t.title, t.box, r - 2));
+  if (chosen < 0) return;
+  display.addZone(uiZone(x + 2, box.first, w - 4, box.rows * PopupBox::kRow, t.text, t.box));
+  if (modern) return display.addZone(uiZone(x + 10, row + 1, w - 20, PopupBox::kRow - 2, t.pickText, t.pick, 6));
+  display.addZone(uiZone(x + 2, row, w - 4, PopupBox::kRow, t.title, t.box));
+  display.addZone(uiZone(x + dotX, row + 13, 6, 6, t.pick, t.pick, 3));
+}
+// A pop-up's title or row, centred in (x, w) or from x: smaller when it is
+// too long. False when the faces lack a character of it.
+inline bool drawPopupText(HalDisplay& display, std::string text, int x, int y, int w, bool centred, int px) {
+  auto& ui = UiText::instance();
+  if (!ui.available() || !ui.drawable(text)) return false;
+  const bool caps = uiTheme().style == UiTheme::Style::Minimal;
+  if (caps) text = utf8Upper(text);
+  const int track = caps ? 2 : 0;
+  while (px > 15 && ui.width(text, px, track) > w) --px;
+  text = ui.fit(text, px, w, track);
+  if (centred) x += (w - ui.width(text, px, track)) / 2;
+  ui.draw(display, x, y + (PopupBox::kRow - ui.lineHeight(px)) / 2, text, px, x + w, track);
+  return true;
 }
 
 }  // namespace books

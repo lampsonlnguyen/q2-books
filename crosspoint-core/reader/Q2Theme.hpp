@@ -264,8 +264,7 @@ inline void paintToast(HalDisplay& display, const std::string& notice, int y = 1
     const int width = ui.width(lines[i], px), left = (HalDisplay::DISPLAY_WIDTH - width) / 2;
     ui.draw(display, left, y + 8 + static_cast<int>(i) * step + (step - ui.lineHeight(px)) / 2, lines[i], px, left + width);
   }
-  const uint32_t paper = look.light ? look.page : 0, ink = look.light ? look.ink : 0xffffff;
-  auto zone = uiZone(x, y, w, h, ink, q2look::flip(0x2b2b2b, paper, ink), 12);
+  auto zone = uiZone(x, y, w, h, look.ink, q2look::flip(0x2b2b2b, look.page, look.ink), 12);
   zone.over = true;
   display.addZone(zone);
 }

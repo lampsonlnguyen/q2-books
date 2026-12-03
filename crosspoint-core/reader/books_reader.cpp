@@ -2843,7 +2843,7 @@ class Reader {
     renderer_.fillRect(0,0,375,TOP,false);
     renderer_.fillRect(0,BOTTOM,375,SCREEN_H-BOTTOM,false);
     const int topInset=L::cornerX(kTopText,kTextH);
-    const std::string clock=books::clockLabel(status_);
+    const std::string clock=books::clockLabel(status_,books::q2Look().clock24);
     const std::string battery=books::batteryLabel(status_);
     const int clockW=menuTextWidth(clock.c_str(),1);
     const int clockX=(375-clockW)/2;

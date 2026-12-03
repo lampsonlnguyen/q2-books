@@ -1885,7 +1885,7 @@ class Reader {
         ReaderClock::now()-searchHold_>=std::chrono::milliseconds(550);
     if(event.kind==K::KeyUp)searchHold_={};
     if(action==A::Back) {(void)restoreSearchOrigin();present();}
-    else if(hold || (event.kind==K::TouchUp && event.y>=272)) {
+    else if(hold || (event.kind==K::TouchUp && event.y>=(books::uiThemed()?kHintY:272))) {
       searchOrigin_.reset();
       searchHighlight_.reset();
       persistPosition();

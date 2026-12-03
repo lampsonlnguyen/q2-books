@@ -5284,7 +5284,10 @@ class CardShelf {
       books::paintQuiet(display_,0,barH(),150,headH()-barH());
       drawCompactLabel(155,tools,"Search",145,227);
       if(canJump())drawCompactLabel(243,tools,"A-Z",145,283);
-      drawCompactLabel(301,tools,"Library",145,360);
+      if(books::uiThemed()) {
+        const int width=books::UiText::instance().width(books::tr("Library"),books::uiMetrics().detailPx);
+        drawCompactLabel(std::min(301,372-width),tools,"Library",145,374);
+      } else drawCompactLabel(301,tools,"Library",145,360);
       if(gridActive()) paintGrid();
       else if(flowActive()) {
         const size_t index=visible_[selected_];

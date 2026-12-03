@@ -112,44 +112,46 @@ public:
     // corners left to what is under them).
     struct Zone {
         int16_t x,y,w,h;
-        uint8_t radius;
+        uint8_t radius,corners;  // which corners are round: 1 the top two, 2 the bottom two
         uint32_t ink,paper;
-        const uint32_t* paperRows;
-        uint8_t rowCount;
+        bool dim;                // no colours of its own: what is under it at half
     };
-    static bool insideRounded(int px,int py,const Zone& z) {
+    // How much of the pixel the zone covers, 0..255: its corners are smooth.
+    static unsigned roundedCover(int px,int py,const Zone& z) {
         const int r=z.radius;
-        if(r<=0)return true;
+        if(r<=0)return 255;
         const int lx=px-z.x,ly=py-z.y;
-        const int cx=lx<r?r-1:(lx>=z.w-r?z.w-r:lx);
-        const int cy=ly<r?r-1:(ly>=z.h-r?z.h-r:ly);
-        if(cx==lx||cy==ly)return true;
-        const int dx=lx-cx,dy=ly-cy;
-        return dx*dx+dy*dy<=r*r;
+        if(!(z.corners&(ly<z.h/2?1:2)))return 255;
+        const int dx=lx<r?r-lx:lx>=z.w-r?lx-z.w+r+1:0,dy=ly<r?r-ly:ly>=z.h-r?ly-z.h+r+1:0;
+        if(!dx||!dy)return 255;
+        // from the corner's centre to the pixel's, in half pixels
+        const double d=std::sqrt(double((2*dx-1)*(2*dx-1)+(2*dy-1)*(2*dy-1)))/2-r+.5;
+        return d<=0?255:d>=1?0:static_cast<unsigned>((1-d)*255);
     }
     static bool presentThemed(const uint8_t *bw,std::size_t bytes,uint32_t *frame,std::size_t pixels,
                               uint32_t baseInk,uint32_t basePaper,const Zone* zones,std::size_t count,
                               const uint8_t* alpha=nullptr) {
         if(!bw||!frame||bytes<RowBytes*Height||pixels<Width*Height)return false;
-        auto level=[bw,alpha](int x,int y){
-            return alpha?unsigned(alpha[std::size_t(y)*Width+unsigned(x)]):bitAt(bw,x,y)*255u;
-        };
         for(int y=0;y<Height;y++)
             for(int x=0;x<Width;x++)
-                frame[std::size_t(y)*Width+unsigned(x)]=blend(basePaper,baseInk,level(x,y));
-        for(std::size_t i=0;zones&&i<count;i++){
-            const Zone& z=zones[i];
-            if(z.w<=0||z.h<=0)continue;
-            const int y0=z.y<0?0:z.y,y1=z.y+z.h>Height?Height:z.y+z.h;
-            const int x0=z.x<0?0:z.x,x1=z.x+z.w>Width?Width:z.x+z.w;
-            for(int y=y0;y<y1;y++){
-                uint32_t rowPaper=z.paper;
-                if(z.paperRows&&z.rowCount)rowPaper=z.paperRows[std::size_t(y-z.y)*z.rowCount/std::size_t(z.h)];
-                for(int x=x0;x<x1;x++)
-                    if(insideRounded(x,y,z))frame[std::size_t(y)*Width+unsigned(x)]=blend(rowPaper,z.ink,level(x,y));
-            }
-        }
+                frame[std::size_t(y)*Width+unsigned(x)]=blend(basePaper,baseInk,level(bw,alpha,x,y));
+        for(std::size_t i=0;zones&&i<count;i++)paintZone(bw,frame,zones[i],alpha);
         return true;
+    }
+    static unsigned level(const uint8_t *bw,const uint8_t* alpha,int x,int y) {
+        return alpha?unsigned(alpha[std::size_t(y)*Width+unsigned(x)]):bitAt(bw,x,y)*255u;
+    }
+    static void paintZone(const uint8_t *bw,uint32_t *frame,const Zone& z,const uint8_t* alpha) {
+        const int y0=z.y<0?0:z.y,y1=z.y+z.h>Height?Height:z.y+z.h;
+        const int x0=z.x<0?0:z.x,x1=z.x+z.w>Width?Width:z.x+z.w;
+        for(int y=y0;y<y1;y++)
+            for(int x=x0;x<x1;x++) {
+                uint32_t& pixel=frame[std::size_t(y)*Width+unsigned(x)];
+                if(z.dim) {pixel=0xff000000u|(pixel>>1&0x7f7f7fu);continue;}
+                const unsigned cover=roundedCover(x,y,z);
+                if(cover==255)pixel=blend(z.paper,z.ink,level(bw,alpha,x,y));
+                else if(cover)pixel=blend(pixel&0xffffffu,z.paper,cover);
+            }
     }
 };
 }

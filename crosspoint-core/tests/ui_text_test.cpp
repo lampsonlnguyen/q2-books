@@ -51,6 +51,18 @@ int main() {
   const int w15 = ui.width("Reading settings", 15), w24 = ui.width("Reading settings", 24);
   assert(w15 > 60 && w24 > w15 && w24 < 260);
 
+  // Cut with an ellipsis, spaced letters, and lines broken at spaces.
+  const std::string cut = ui.fit("Reading settings", 24, 100);
+  assert(cut.size() > 3 && cut.compare(cut.size() - 3, 3, "\u2026") == 0 && ui.width(cut, 24) <= 100);
+  assert(ui.fit("Reading", 24, w24) == "Reading");
+  assert(ui.width("abc", 20, 2) == ui.width("abc", 20) + 4 && ui.width("", 20, 2) == 0);
+  // As wide as Q2 Pod's: 19.4 px is 19, though hinting makes it 19.5.
+  assert(ui.width("G", 28) == 19);
+  const auto lines = ui.wrap("one two three\nfour", 20, ui.width("one two", 20));
+  assert((lines == std::vector<std::string>{"one two", "three", "four"}));
+  assert((ui.wrap("đđđ", 20, ui.width("đ", 20)) == std::vector<std::string>{"đ", "đ", "đ"}));
+  assert(ui.wrap("  ", 20, 100).empty());
+
   // Coverage: Latin and Vietnamese yes; CJK not in these faces, so the
   // caller falls back rather than drawing boxes.
   assert(ui.drawable("Nguyễn Thị Minh") && ui.has('A'));
@@ -63,6 +75,18 @@ int main() {
   // Classic's face is missing here: Q2 Pod's order falls to bold.ttf.
   ui.setThemeFace(books::UiText::Face::Classic);
   assert(ui.available() && ui.width("Reading settings", 24) == wBold);
+  // With it, a text it has no letters for is in bold.ttf whole, at 83%: here
+  // a bitmap font, of one letter and no Unicode map.
+  if (FILE* f = std::fopen((dir + "/classic-light.ttf").c_str(), "w")) {
+    std::fputs("STARTFONT 2.1\nFONT one\nSIZE 8 75 75\nFONTBOUNDINGBOX 8 8 0 0\nSTARTPROPERTIES 2\n"
+               "FONT_ASCENT 8\nFONT_DESCENT 0\nENDPROPERTIES\nCHARS 1\nSTARTCHAR A\nENCODING 65\n"
+               "SWIDTH 500 0\nDWIDTH 8 0\nBBX 8 1 0 0\nBITMAP\nFF\nENDCHAR\nENDFONT\n", f);
+    std::fclose(f);
+  }
+  ui.setThemeFace(books::UiText::Face::Bold);
+  const int wBold20 = ui.width("Reading settings", 20);
+  ui.setThemeFace(books::UiText::Face::Classic);
+  assert(wBold20 < wBold && ui.width("Reading settings", 24) == wBold20);
   ui.setThemeFace(books::UiText::Face::Regular);
 
   // Drawing: ink in the 1-bit canvas where coverage is at least half, and
@@ -99,6 +123,7 @@ int main() {
   std::printf("Books UiText: %d solid and %d edge pixels for \"Smooth text\" at 24 px: OK\n", ink, edge);
   ::unlink((dir + "/default.ttf").c_str());
   ::unlink((dir + "/bold.ttf").c_str());
+  ::unlink((dir + "/classic-light.ttf").c_str());
   ::rmdir(dir.c_str());
   return 0;
 }

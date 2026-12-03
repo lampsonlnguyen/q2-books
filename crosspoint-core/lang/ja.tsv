@@ -22,7 +22,6 @@ Export notes	Export notes	メモを出力
 On	On	オン
 Off	Off	オフ
 Cancel	Cancel	キャンセル
-Home	Home	ホーム
 Continue reading	Continue reading	続きを読む
 Browse files	Browse files	ファイルを閲覧
 Folders	Folders	フォルダー
@@ -44,7 +43,6 @@ List View	List View	リスト表示
 Grid View	Grid View	グリッド表示
 Cannot save setting	Cannot save setting	設定を保存できません
 Fonts	Fonts	フォント
-Font packs	Font packs	フォントパック
 Installed	Installed	インストール済み
 Downloading font...	Downloading font...	ダウンロード中...
 Font installed	Font installed	フォントを追加しました
@@ -54,5 +52,5 @@ Remove font	Remove font	フォントを削除
 Confirm remove font	Confirm remove font	削除を確認
 Font removed	Font removed	フォントを削除しました
 Font removal failed	Font removal failed	削除失敗
-Add a OPDS server	Add a OPDS server	OPDSサーバーを追加
+Add OPDS server	Add OPDS server	OPDSサーバーを追加
 User Guide	User Guide	ユーザーガイド

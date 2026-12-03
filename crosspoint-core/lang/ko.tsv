@@ -22,7 +22,6 @@ Export notes	Export notes	메모 내보내기
 On	On	켜기
 Off	Off	끄기
 Cancel	Cancel	취소
-Home	Home	홈
 Continue reading	Continue reading	계속 읽기
 Browse files	Browse files	파일 찾아보기
 Folders	Folders	폴더
@@ -44,7 +43,6 @@ List View	List View	목록 보기
 Grid View	Grid View	격자 보기
 Cannot save setting	Cannot save setting	설정을 저장할 수 없습니다
 Fonts	Fonts	글꼴
-Font packs	Font packs	글꼴 팩
 Installed	Installed	설치됨
 Downloading font...	Downloading font...	글꼴 다운로드 중...
 Font installed	Font installed	글꼴 설치됨
@@ -54,5 +52,5 @@ Remove font	Remove font	글꼴 삭제
 Confirm remove font	Confirm remove font	삭제 확인
 Font removed	Font removed	글꼴 삭제됨
 Font removal failed	Font removal failed	삭제 실패
-Add a OPDS server	Add a OPDS server	OPDS 서버 추가
+Add OPDS server	Add OPDS server	OPDS 서버 추가
 User Guide	User Guide	사용자 안내서

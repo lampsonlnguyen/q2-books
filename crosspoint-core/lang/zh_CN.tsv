@@ -22,7 +22,6 @@ Export notes	Export notes	导出笔记
 On	On	开
 Off	Off	关
 Cancel	Cancel	取消
-Home	Home	主页
 Continue reading	Continue reading	继续阅读
 Browse files	Browse files	浏览文件
 Folders	Folders	文件夹
@@ -44,7 +43,6 @@ List View	List View	列表视图
 Grid View	Grid View	网格视图
 Cannot save setting	Cannot save setting	无法保存设置
 Fonts	Fonts	字体
-Font packs	Font packs	字体包
 Installed	Installed	已安装
 Downloading font...	Downloading font...	正在下载字体...
 Font installed	Font installed	字体已安装
@@ -54,5 +52,5 @@ Remove font	Remove font	删除字体
 Confirm remove font	Confirm remove font	确认删除字体
 Font removed	Font removed	字体已删除
 Font removal failed	Font removal failed	删除失败
-Add a OPDS server	Add a OPDS server	添加 OPDS 服务器
+Add OPDS server	Add OPDS server	添加 OPDS 服务器
 User Guide	User Guide	用户指南

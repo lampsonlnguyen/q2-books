@@ -7,10 +7,10 @@
 // one; another key, or a pause, keeps it. No timer is needed: the letter is
 // in the text from the first press.
 //
-//   ,      abc    def    DEL
+//   ,      abc    def    Del
 //   ghi    jkl    mno    ABC   (case: abc on the capitals)
 //   pqrs   tuv    wxyz   123   (digits: each key types its number)
-//   .?!    space  Done   CLR
+//   .?!    space  Done   Clear
 //
 // For a URL, a user name or a password (setUrlMode), the two punctuation
 // keys add what addresses need: ",'-:;@_" and "./?!=&%~#".
@@ -54,12 +54,12 @@ class T9Keypad {
   // The key's label on the keypad.
   std::string label(int key) const {
     switch (key) {
-      case Delete: return "DEL";
+      case Delete: return "Del";
       case Case: return upper_ ? "abc" : "ABC";
       case Digits: return digits_ ? "abc" : "123";
       case Space: return "space";
       case Done: return "Done";
-      case Clear: return "CLR";
+      case Clear: return "Clear";
       case Comma: return digits_ ? "1" : url_ ? ",:@_" : ",";
       case Stops: return digits_ ? "0" : url_ ? "./?=&" : letters(key);
       default: return letters(key);

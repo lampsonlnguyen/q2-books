@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Reading footer status: the clock and battery Q2 Pod's own bar shows.
 // Clock: local time through localtime_r, as Q2 Pod's bar reads it; the card
-// app inherits Q2 Pod's TZ. 24-hour form ("18:14"): Q2 Pod's 12/24 setting
-// lives in firmware memory only, so a card app cannot follow it.
+// app inherits Q2 Pod's TZ. Its form, "18:14" or "6:14 PM", is Q2 Pod's
+// 24-hour setting (Q2Look.hpp).
 // Battery: the CW2015 fuel gauge's percent and the charger's state, from
 // sysfs. BOOKS_SYS_ROOT prefixes those paths (tests).
 #pragma once
@@ -72,11 +72,12 @@ inline DeviceStatus readDeviceStatus(std::time_t now = std::time(nullptr)) {
   return s;
 }
 
-// "18:14", or "--:--" as Q2 Pod's bar shows an unreadable clock.
-inline std::string clockLabel(const DeviceStatus& s) {
+// "18:14" or "6:14 PM", or "--:--" as Q2 Pod's bar shows an unreadable clock.
+inline std::string clockLabel(const DeviceStatus& s, bool clock24 = true) {
   if (s.hour < 0) return "--:--";
-  char buf[8];
-  std::snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
+  char buf[32];
+  if (clock24) std::snprintf(buf, sizeof buf, "%02d:%02d", s.hour, s.minute);
+  else std::snprintf(buf, sizeof buf, "%d:%02d %s", (s.hour + 11) % 12 + 1, s.minute, s.hour < 12 ? "AM" : "PM");
   return buf;
 }
 

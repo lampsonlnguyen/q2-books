@@ -58,7 +58,6 @@ No links on this page	No links on this page	Aucun lien sur cette page
 Wheel: pick  Center: go	Wheel: pick  Center: go	Molette : choisir  Centre : aller
 Back: close   Center: jump	Back: close   Center: jump	Retour : fermer   Centre : aller
 Back: selected text	Back: selected text	Retour : texte choisi
-Offline dictionary	Offline dictionary	Dictionnaire hors ligne
 No match in the dictionaries	No match in the dictionaries	Rien dans les dictionnaires
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Molette : suite  Retour : texte choisi
 Footnote	Footnote	Note
@@ -72,7 +71,6 @@ Define	Define	Définir
 Remove	Remove	Retirer
 Cancel	Cancel	Annuler
 Page text unavailable	Page text unavailable	Texte de page indisponible
-Home	Home	Accueil
 Current book	Current book	Livre en cours
 No books yet	No books yet	Aucun livre
 Continue reading	Continue reading	Reprendre la lecture
@@ -95,7 +93,6 @@ No EPUBs or folders	No EPUBs or folders	Ni EPUB ni dossier
 Back: leave catalog	Back: leave catalog	Retour : quitter le catalogue
 Search library	Search library	Chercher un livre
 Search catalog	Search catalog	Chercher au catalogue
-Done: search	Done: search	Done : chercher
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Molette : touche   Centre : appuyer   Encore : lettre suivante
 Search this catalog	Search this catalog	Chercher dans ce catalogue
 More results	More results	Plus de résultats
@@ -114,7 +111,6 @@ Catalog servers	Catalog servers	Serveurs de catalogue
 Choose a server to edit	Choose a server to edit	Serveur à modifier
 New server	New server	Nouveau serveur
 Edit server	Edit server	Modifier le serveur
-+ Add server	+ Add server	+ Ajouter un serveur
 Edit a server	Edit a server	Modifier un serveur
 Name	Name	Nom
 User	User	Utilisateur
@@ -127,10 +123,9 @@ Press again to delete	Press again to delete	Appuyez encore pour supprimer
 Server name	Server name	Nom du serveur
 Catalog URL	Catalog URL	URL du catalogue
 User name	User name	Nom d'utilisateur
-Done: keep	Done: keep	Done : garder
 Server saved	Server saved	Serveur enregistré
 Server deleted	Server deleted	Serveur supprimé
-Add a OPDS server	Add a OPDS server	Ajouter un serveur OPDS
+Add OPDS server	Add OPDS server	Ajouter un serveur OPDS
 Up to 8 servers	Up to 8 servers	8 serveurs au plus
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK : modifier   Retour : annuler
 Type the catalog URL	Type the catalog URL	Tapez l'URL du catalogue
@@ -166,8 +161,6 @@ The server's position is older.	The server's position is older.	La position du s
 Go to the server's 	Go to the server's 	Aller à celle du serveur 
 Upload this Q2's 	Upload this Q2's 	Envoyer celle du Q2 
 Keep and upload 	Keep and upload 	Garder et envoyer 
-%zu / %zu books	%zu / %zu books	%zu / %zu livres
-Books: %zu/%zu	Books: %zu/%zu	Livres : %zu/%zu
 Copy EPUBs to /Books	Copy EPUBs to /Books	Copiez des EPUB dans /Books
 Tap title to edit search	Tap title to edit search	Touchez le titre pour chercher
 Untitled	Untitled	Sans titre
@@ -182,7 +175,6 @@ List View	List View	Vue en liste
 Grid View	Grid View	Vue en grille
 Cannot save setting	Cannot save setting	Impossible d’enregistrer le réglage
 Fonts	Fonts	Polices
-Font packs	Font packs	Packs de polices
 Installed	Installed	Installé
 Downloading font...	Downloading font...	Téléchargement...
 Font installed	Font installed	Police installée

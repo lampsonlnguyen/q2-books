@@ -58,7 +58,6 @@ No links on this page	No links on this page
 Wheel: pick  Center: go	Wheel: pick  Center: go	
 Back: close   Center: jump	Back: close   Center: jump	
 Back: selected text	Back: selected text	
-Offline dictionary	Offline dictionary	
 No match in the dictionaries	No match in the dictionaries	
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	
 Footnote	Footnote	
@@ -72,7 +71,6 @@ Define	Define
 Remove	Remove	
 Cancel	Cancel	
 Page text unavailable	Page text unavailable	
-Home	Home	
 Current book	Current book	
 No books yet	No books yet	
 Continue reading	Continue reading	
@@ -96,7 +94,6 @@ No EPUBs or folders	No EPUBs or folders
 Back: leave catalog	Back: leave catalog	
 Search library	Search library	
 Search catalog	Search catalog	
-Done: search	Done: search	
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	
 Search this catalog	Search this catalog	
 More results	More results	
@@ -115,7 +112,6 @@ Catalog servers	Catalog servers
 Choose a server to edit	Choose a server to edit	
 New server	New server	
 Edit server	Edit server	
-+ Add server	+ Add server	
 Edit a server	Edit a server	
 Name	Name	
 User	User	
@@ -128,10 +124,9 @@ Press again to delete	Press again to delete
 Server name	Server name	
 Catalog URL	Catalog URL	
 User name	User name	
-Done: keep	Done: keep	
 Server saved	Server saved	
 Server deleted	Server deleted	
-Add a OPDS server	Add a OPDS server	Add a OPDS server
+Add OPDS server	Add OPDS server	Add OPDS server
 Up to 8 servers	Up to 8 servers	
 OK: edit   Back: cancel	OK: edit   Back: cancel	
 Type the catalog URL	Type the catalog URL	
@@ -167,8 +162,6 @@ The server's position is older.	The server's position is older.
 Go to the server's 	Go to the server's 	
 Upload this Q2's 	Upload this Q2's 	
 Keep and upload 	Keep and upload 	
-%zu / %zu books	%zu / %zu books	
-Books: %zu/%zu	Books: %zu/%zu	
 Books	Books	
 Copy EPUBs to /Books	Copy EPUBs to /Books	
 Tap title to edit search	Tap title to edit search	
@@ -212,7 +205,6 @@ List View	List View	List View
 Grid View	Grid View	Grid View
 Cannot save setting	Cannot save setting	Cannot save setting
 Fonts	Fonts	Fonts
-Font packs	Font packs	Font packs
 Installed	Installed	Installed
 Downloading font...	Downloading font...	Downloading font...
 Font installed	Font installed	Font installed

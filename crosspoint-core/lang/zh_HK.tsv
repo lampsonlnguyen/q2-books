@@ -22,7 +22,6 @@ Export notes	Export notes	匯出筆記
 On	On	開
 Off	Off	關
 Cancel	Cancel	取消
-Home	Home	主頁
 Continue reading	Continue reading	繼續閱讀
 Browse files	Browse files	瀏覽檔案
 Folders	Folders	資料夾
@@ -44,7 +43,6 @@ List View	List View	列表檢視
 Grid View	Grid View	格狀檢視
 Cannot save setting	Cannot save setting	無法儲存設定
 Fonts	Fonts	字體
-Font packs	Font packs	字體包
 Installed	Installed	已安裝
 Downloading font...	Downloading font...	正在下載字體...
 Font installed	Font installed	字體已安裝
@@ -54,5 +52,5 @@ Remove font	Remove font	刪除字體
 Confirm remove font	Confirm remove font	確認刪除字體
 Font removed	Font removed	字體已刪除
 Font removal failed	Font removal failed	刪除失敗
-Add a OPDS server	Add a OPDS server	新增 OPDS 伺服器
+Add OPDS server	Add OPDS server	新增 OPDS 伺服器
 User Guide	User Guide	使用指南

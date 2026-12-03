@@ -33,7 +33,11 @@ int main() {
   // No battery files (the host): unknown, and no battery label.
   books::DeviceStatus s = books::readDeviceStatus(6 * 3600 + 5 * 60);
   assert(s.battery == -1 && !s.charging && books::batteryLabel(s).empty());
-  assert(books::clockLabel(s) == "06:05");
+  assert(books::clockLabel(s) == "06:05" && books::clockLabel(s, false) == "6:05 AM");
+  assert(books::clockLabel(books::readDeviceStatus(5 * 60), false) == "12:05 AM");
+  assert(books::clockLabel(books::readDeviceStatus(12 * 3600), false) == "12:00 PM");
+  assert(books::clockLabel(books::readDeviceStatus(18 * 3600 + 14 * 60), false) == "6:14 PM");
+  assert(books::clockLabel(books::DeviceStatus{}, false) == "--:--");
 
   // The fuel gauge alone, then the power-supply class taking precedence.
   writeFile("/sys/devices/i2c-0/0-0062/cw2015_capacity", "41\n");

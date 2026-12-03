@@ -58,7 +58,6 @@ No links on this page	No links on this page	Trang này không có liên kết
 Wheel: pick  Center: go	Wheel: pick  Center: go	Xoay: chọn  Giữa: đi
 Back: close   Center: jump	Back: close   Center: jump	Back: đóng   Giữa: tới
 Back: selected text	Back: selected text	Back: chữ đã chọn
-Offline dictionary	Offline dictionary	Từ điển
 No match in the dictionaries	No match in the dictionaries	Không tìm thấy trong từ điển
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Xoay: thêm  Back: chữ đã chọn
 Footnote	Footnote	Chú thích
@@ -72,7 +71,6 @@ Define	Define	Tra từ
 Remove	Remove	Xóa
 Cancel	Cancel	Hủy
 Page text unavailable	Page text unavailable	Không đọc được chữ
-Home	Home	Trang chủ
 Current book	Current book	Sách đang đọc
 No books yet	No books yet	Chưa có sách
 Continue reading	Continue reading	Đọc tiếp
@@ -96,7 +94,6 @@ No EPUBs or folders	No EPUBs or folders	Không có sách hay thư mục
 Back: leave catalog	Back: leave catalog	Back: rời thư viện
 Search library	Search library	Tìm sách
 Search catalog	Search catalog	Tìm trong thư viện
-Done: search	Done: search	Done: tìm
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Xoay: phím   Giữa: nhấn   Lại: chữ kế
 Search this catalog	Search this catalog	Tìm trong thư viện này
 More results	More results	Thêm kết quả
@@ -115,7 +112,6 @@ Catalog servers	Catalog servers	Máy chủ thư viện
 Choose a server to edit	Choose a server to edit	Chọn máy chủ để sửa
 New server	New server	Máy chủ mới
 Edit server	Edit server	Sửa máy chủ
-+ Add server	+ Add server	+ Thêm máy chủ
 Edit a server	Edit a server	Sửa máy chủ
 Name	Name	Tên
 User	User	Tài khoản
@@ -128,10 +124,9 @@ Press again to delete	Press again to delete	Nhấn lần nữa để xóa
 Server name	Server name	Tên máy chủ
 Catalog URL	Catalog URL	Địa chỉ thư viện
 User name	User name	Tài khoản
-Done: keep	Done: keep	Done: giữ
 Server saved	Server saved	Đã lưu máy chủ
 Server deleted	Server deleted	Đã xóa máy chủ
-Add a OPDS server	Add a OPDS server	Thêm máy chủ OPDS
+Add OPDS server	Add OPDS server	Thêm máy chủ OPDS
 Up to 8 servers	Up to 8 servers	Tối đa 8 máy chủ
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: sửa   Back: hủy
 Type the catalog URL	Type the catalog URL	Hãy nhập địa chỉ
@@ -167,8 +162,6 @@ The server's position is older.	The server's position is older.	Vị trí trên 
 Go to the server's 	Go to the server's 	Tới vị trí máy chủ 
 Upload this Q2's 	Upload this Q2's 	Gửi vị trí máy này 
 Keep and upload 	Keep and upload 	Giữ và gửi 
-%zu / %zu books	%zu / %zu books	%zu / %zu sách
-Books: %zu/%zu	Books: %zu/%zu	Sách: %zu/%zu
 Selecting text	Selecting text	Đang chọn văn bản
 Choose a word	Choose a word	Chọn một từ
 Books	Books	Sách
@@ -212,7 +205,6 @@ List View	List View	Danh sách
 Grid View	Grid View	Dạng lưới
 Cannot save setting	Cannot save setting	Không lưu được cài đặt
 Fonts	Fonts	Phông chữ
-Font packs	Font packs	Gói phông chữ
 Installed	Installed	Đã cài
 Downloading font...	Downloading font...	Đang tải phông...
 Font installed	Font installed	Đã cài phông

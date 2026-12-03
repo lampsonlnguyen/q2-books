@@ -1,6 +1,8 @@
 #include <HalDisplay.h>
+#include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <vector>
 int main() {
   HalDisplay display;
   display.begin();
@@ -38,5 +40,20 @@ int main() {
   assert(display.getFrameBuffer()[2 * 47] == 0xfd);
   assert(display.getFrameBuffer()[2 * 47 + 1] == 0x57);
 
+  // A zone that goes over the covers: painted again on the composed frame.
+  std::vector<uint32_t> frame(HalDisplay::PIXELS);
+  display.clearScreen();
+  display.setPalette(0xffffff, 0x000000);
+  HalDisplay::ColorZone under, over;
+  under.x = 10, under.y = 10, under.w = 4, under.h = 4, under.paper = 0x112233;
+  over.x = 20, over.y = 10, over.w = 4, over.h = 4, over.paper = 0x445566, over.over = true;
+  display.addZone(under);
+  display.addZone(over);
+  assert(display.composeColorFrame(frame.data(), frame.size()));
+  const size_t at = 11 * HalDisplay::DISPLAY_WIDTH;
+  assert((frame[at + 11] & 0xffffff) == 0x112233 && (frame[at + 21] & 0xffffff) == 0x445566);
+  std::fill(frame.begin(), frame.end(), 0xffabcdefu);  // a cover
+  display.composeOver(frame.data());
+  assert(frame[at + 11] == 0xffabcdefu && (frame[at + 21] & 0xffffff) == 0x445566);
   return 0;
 }

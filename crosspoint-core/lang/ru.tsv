@@ -58,7 +58,6 @@ No links on this page	No links on this page	На странице нет ссы�
 Wheel: pick  Center: go	Wheel: pick  Center: go	Колесо: выбор  Центр: перейти
 Back: close   Center: jump	Back: close   Center: jump	Назад: закрыть   Центр: перейти
 Back: selected text	Back: selected text	Назад: выделенный текст
-Offline dictionary	Offline dictionary	Офлайн-словарь
 No match in the dictionaries	No match in the dictionaries	В словарях не найдено
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Колесо: дальше  Назад: выделенный текст
 Footnote	Footnote	Сноска
@@ -72,7 +71,6 @@ Define	Define	Определить
 Remove	Remove	Удалить
 Cancel	Cancel	Отмена
 Page text unavailable	Page text unavailable	Текст страницы недоступен
-Home	Home	Главная
 Current book	Current book	Текущая книга
 No books yet	No books yet	Книг пока нет
 Continue reading	Continue reading	Продолжить чтение
@@ -95,7 +93,6 @@ No EPUBs or folders	No EPUBs or folders	Нет EPUB и папок
 Back: leave catalog	Back: leave catalog	Назад: выйти из каталога
 Search library	Search library	Поиск в библиотеке
 Search catalog	Search catalog	Поиск в каталоге
-Done: search	Done: search	Done: искать
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Колесо: клавиша   Центр: нажать   Снова: след. буква
 Search this catalog	Search this catalog	Искать в этом каталоге
 More results	More results	Ещё результаты
@@ -114,7 +111,6 @@ Catalog servers	Catalog servers	Серверы каталогов
 Choose a server to edit	Choose a server to edit	Выберите сервер
 New server	New server	Новый сервер
 Edit server	Edit server	Изменить сервер
-+ Add server	+ Add server	+ Добавить сервер
 Edit a server	Edit a server	Изменить сервер
 Name	Name	Имя
 User	User	Пользователь
@@ -127,10 +123,9 @@ Press again to delete	Press again to delete	Нажмите ещё раз для 
 Server name	Server name	Имя сервера
 Catalog URL	Catalog URL	URL каталога
 User name	User name	Имя пользователя
-Done: keep	Done: keep	Done: оставить
 Server saved	Server saved	Сервер сохранён
 Server deleted	Server deleted	Сервер удалён
-Add a OPDS server	Add a OPDS server	Добавить сервер OPDS
+Add OPDS server	Add OPDS server	Добавить сервер OPDS
 Up to 8 servers	Up to 8 servers	Не больше 8 серверов
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: изменить   Назад: отмена
 Type the catalog URL	Type the catalog URL	Введите URL каталога
@@ -166,8 +161,6 @@ The server's position is older.	The server's position is older.	Позиция �
 Go to the server's 	Go to the server's 	К позиции сервера 
 Upload this Q2's 	Upload this Q2's 	Отправить позицию Q2 
 Keep and upload 	Keep and upload 	Оставить и отправить 
-%zu / %zu books	%zu / %zu books	%zu / %zu книг
-Books: %zu/%zu	Books: %zu/%zu	Книги: %zu/%zu
 Copy EPUBs to /Books	Copy EPUBs to /Books	Скопируйте EPUB в /Books
 Tap title to edit search	Tap title to edit search	Нажмите на заголовок для поиска
 Untitled	Untitled	Без названия
@@ -182,7 +175,6 @@ List View	List View	Список
 Grid View	Grid View	Сетка
 Cannot save setting	Cannot save setting	Не удалось сохранить настройку
 Fonts	Fonts	Шрифты
-Font packs	Font packs	Пакеты шрифтов
 Installed	Installed	Установлено
 Downloading font...	Downloading font...	Загрузка шрифта...
 Font installed	Font installed	Шрифт установлен

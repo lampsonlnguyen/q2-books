@@ -79,8 +79,6 @@ Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing re
 ### v2.5.0 — Reading and UI polish
 
 - [ ] Measure page-turn time and battery impact of smooth text (currently draws each new page five times); add a Reading settings switch.
-- [ ] Investigate firmware 12/24-hour clock integration. The current clock is 24-hour only; the system preference is not currently readable by the card app.
-- [ ] Refresh the menu bar clock while a menu remains open.
 - [ ] Add time remaining in the current chapter.
 
 ### v2.6.0 — Distribution, documentation and packaging

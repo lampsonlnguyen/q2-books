@@ -58,7 +58,6 @@ No links on this page	No links on this page	Brak linków na stronie
 Wheel: pick  Center: go	Wheel: pick  Center: go	Pokrętło: wybierz  Środek: idź
 Back: close   Center: jump	Back: close   Center: jump	Wstecz: zamknij   Środek: skocz
 Back: selected text	Back: selected text	Wstecz: zaznaczony tekst
-Offline dictionary	Offline dictionary	Słownik offline
 No match in the dictionaries	No match in the dictionaries	Brak w słownikach
 Wheel: more  Back: selected text	Wheel: more  Back: selected text	Pokrętło: więcej  Wstecz: zaznaczony tekst
 Footnote	Footnote	Przypis
@@ -72,7 +71,6 @@ Define	Define	Definiuj
 Remove	Remove	Usuń
 Cancel	Cancel	Anuluj
 Page text unavailable	Page text unavailable	Tekst strony niedostępny
-Home	Home	Start
 Current book	Current book	Bieżąca książka
 No books yet	No books yet	Brak książek
 Continue reading	Continue reading	Czytaj dalej
@@ -95,7 +93,6 @@ No EPUBs or folders	No EPUBs or folders	Brak EPUB i folderów
 Back: leave catalog	Back: leave catalog	Wstecz: wyjdź z katalogu
 Search library	Search library	Szukaj w bibliotece
 Search catalog	Search catalog	Szukaj w katalogu
-Done: search	Done: search	Done: szukaj
 Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Pokrętło: klawisz   Środek: naciśnij   Znowu: następna litera
 Search this catalog	Search this catalog	Szukaj w tym katalogu
 More results	More results	Więcej wyników
@@ -114,7 +111,6 @@ Catalog servers	Catalog servers	Serwery katalogów
 Choose a server to edit	Choose a server to edit	Wybierz serwer do edycji
 New server	New server	Nowy serwer
 Edit server	Edit server	Edytuj serwer
-+ Add server	+ Add server	+ Dodaj serwer
 Edit a server	Edit a server	Edytuj serwer
 Name	Name	Nazwa
 User	User	Użytkownik
@@ -127,10 +123,9 @@ Press again to delete	Press again to delete	Naciśnij ponownie, aby usunąć
 Server name	Server name	Nazwa serwera
 Catalog URL	Catalog URL	URL katalogu
 User name	User name	Nazwa użytkownika
-Done: keep	Done: keep	Done: zachowaj
 Server saved	Server saved	Serwer zapisany
 Server deleted	Server deleted	Serwer usunięty
-Add a OPDS server	Add a OPDS server	Dodaj serwer OPDS
+Add OPDS server	Add OPDS server	Dodaj serwer OPDS
 Up to 8 servers	Up to 8 servers	Najwyżej 8 serwerów
 OK: edit   Back: cancel	OK: edit   Back: cancel	OK: edytuj   Wstecz: anuluj
 Type the catalog URL	Type the catalog URL	Wpisz URL katalogu
@@ -166,8 +161,6 @@ The server's position is older.	The server's position is older.	Pozycja na serwe
 Go to the server's 	Go to the server's 	Idź do pozycji serwera 
 Upload this Q2's 	Upload this Q2's 	Wyślij pozycję Q2 
 Keep and upload 	Keep and upload 	Zachowaj i wyślij 
-%zu / %zu books	%zu / %zu books	%zu / %zu książek
-Books: %zu/%zu	Books: %zu/%zu	Książki: %zu/%zu
 Copy EPUBs to /Books	Copy EPUBs to /Books	Skopiuj EPUB do /Books
 Tap title to edit search	Tap title to edit search	Dotknij tytułu, aby szukać
 Untitled	Untitled	Bez tytułu
@@ -182,7 +175,6 @@ List View	List View	Widok listy
 Grid View	Grid View	Widok siatki
 Cannot save setting	Cannot save setting	Nie można zapisać ustawienia
 Fonts	Fonts	Czcionki
-Font packs	Font packs	Pakiety czcionek
 Installed	Installed	Zainstalowano
 Downloading font...	Downloading font...	Pobieranie czcionki...
 Font installed	Font installed	Czcionka zainstalowana

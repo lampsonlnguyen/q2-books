@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include <utility>
 
 namespace books {
 struct PngPreview {
@@ -50,7 +51,7 @@ inline bool decodePngPreview(const uint8_t* bytes,size_t len,PngPreview& out,boo
       seenIHDR=true;
       width=readBE32(chunk);
       height=readBE32(chunk+4);
-      if(width==0||height==0||width>MAX_PIXELS/height || chunk[8]!=8 ||
+      if(width==0||height==0||width>32767 || height>32767 || width>16777216u/height || chunk[8]!=8 ||
          chunk[10]!=0 || chunk[11]!=0 || chunk[12]!=0)return false;
       colorType=chunk[9];
       switch(colorType) {
@@ -87,19 +88,38 @@ inline bool decodePngPreview(const uint8_t* bytes,size_t len,PngPreview& out,boo
   }
   if(!seenIHDR||!seenEND||!seenIDAT||compressed.empty())return false;
   const size_t stride=static_cast<size_t>(width)*channels;
-  const size_t rawLen=static_cast<size_t>(height)*(stride+1);
-  if(rawLen>5u*1024u*1024u)return false;
-  std::vector<uint8_t> raw(rawLen);
-  uLongf actual=rawLen;
-  if(uncompress(raw.data(),&actual,compressed.data(),compressed.size())!=Z_OK ||
-     actual!=rawLen)return false;
-  out.width=width;
-  out.height=height;
-  out.gray.resize(static_cast<size_t>(width)*height);
-  if(color)out.rgb.resize(static_cast<size_t>(width)*height*3);
-  std::vector<uint8_t> previous(stride,0);
+  unsigned scale=1;
+  while(((width+scale-1)/scale)>MAX_PIXELS/((height+scale-1)/scale))scale*=2;
+  PngPreview result;
+  result.width=(width+scale-1)/scale;
+  result.height=(height+scale-1)/scale;
+  result.gray.resize(static_cast<size_t>(result.width)*result.height);
+  if(color)result.rgb.resize(static_cast<size_t>(result.width)*result.height*3);
+  std::vector<uint8_t> previous(stride,0), scanline(stride+1);
+  struct InflateGuard {
+    z_stream stream{};
+    bool initialized=false;
+    ~InflateGuard(){if(initialized)inflateEnd(&stream);}
+  } decoder;
+  if(inflateInit(&decoder.stream)!=Z_OK)return false;
+  decoder.initialized=true;
+  auto& z=decoder.stream;
+  z.next_in=compressed.data();
+  z.avail_in=static_cast<uInt>(compressed.size());
+  int status=Z_OK;
   for(uint32_t y=0;y<height;++y) {
-    uint8_t* row=raw.data()+static_cast<size_t>(y)*(stride+1)+1;
+    if(status==Z_STREAM_END)return false;
+    z.next_out=scanline.data();
+    z.avail_out=static_cast<uInt>(scanline.size());
+    while(z.avail_out) {
+      const auto before=z.avail_out;
+      const auto inputBefore=z.avail_in;
+      status=inflate(&z,Z_NO_FLUSH);
+      if(status!=Z_OK && status!=Z_STREAM_END)return false;
+      if(status==Z_STREAM_END && z.avail_out)return false;
+      if(before==z.avail_out && inputBefore==z.avail_in)return false;
+    }
+    uint8_t* row=scanline.data()+1;
     const unsigned filter=row[-1];
     if(filter>4)return false;
     for(size_t x=0;x<stride;++x) {
@@ -138,17 +158,30 @@ inline bool decodePngPreview(const uint8_t* bytes,size_t len,PngPreview& out,boo
         red=rgb[0];green=rgb[1];blue=rgb[2];
         gray=(77u*rgb[0]+150u*rgb[1]+29u*rgb[2]+128u)>>8;
       }
+      if(y%scale || x%scale)continue;
+      const size_t index=static_cast<size_t>(y/scale)*result.width+x/scale;
       if(color) {
-        const size_t offset=3*(static_cast<size_t>(y)*width+x);
+        const size_t offset=3*index;
         const unsigned channelsRgb[]={red,green,blue};
         for(unsigned c=0;c<3;++c)
-          out.rgb[offset+c]=static_cast<uint8_t>((channelsRgb[c]*alpha+255u*(255u-alpha)+127u)/255u);
+          result.rgb[offset+c]=static_cast<uint8_t>((channelsRgb[c]*alpha+255u*(255u-alpha)+127u)/255u);
       }
-      out.gray[static_cast<size_t>(y)*width+x]=static_cast<uint8_t>(
+      result.gray[index]=static_cast<uint8_t>(
         (gray*alpha+255u*(255u-alpha)+127u)/255u);
     }
     std::memcpy(previous.data(),row,stride);
   }
+  // Require exactly the declared scanlines and a complete zlib stream.
+  uint8_t extra=0;
+  while(status!=Z_STREAM_END) {
+    z.next_out=&extra;z.avail_out=1;
+    const auto before=z.avail_in;
+    status=inflate(&z,Z_NO_FLUSH);
+    if(z.avail_out!=1 || (status!=Z_OK && status!=Z_STREAM_END))return false;
+    if(status!=Z_STREAM_END && before==z.avail_in)return false;
+  }
+  if(z.avail_in)return false;
+  out=std::move(result);
   return true;
 }
 } // namespace books

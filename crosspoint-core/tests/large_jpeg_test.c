@@ -5,7 +5,7 @@
 extern int booksDecodeJpeg(const unsigned char*,size_t,unsigned char**,unsigned*,unsigned*);
 extern int booksDecodeJpegRgb(const unsigned char*,size_t,unsigned char**,unsigned*,unsigned*);
 extern int booksProbeJpegFile(const char*,unsigned*,unsigned*);
-int main(void) {
+static int run(int progressive) {
   struct jpeg_compress_struct c;
   struct jpeg_error_mgr err;
   unsigned char *encoded=NULL, *decoded=NULL;
@@ -18,6 +18,7 @@ int main(void) {
   c.image_width=2051;c.image_height=1517;
   c.input_components=3;c.in_color_space=JCS_RGB;
   jpeg_set_defaults(&c);
+  if(progressive)jpeg_simple_progression(&c);
   jpeg_start_compress(&c,TRUE);
   while(c.next_scanline<c.image_height) {
     JSAMPROW rows[]={row};
@@ -31,7 +32,7 @@ int main(void) {
   ok=ok && booksDecodeJpegRgb(encoded,length,&decoded,&w,&h) &&
       w==1026 && h==759;
   free(decoded);decoded=NULL;
-  for(int i=0;i<100 && ok;++i) {
+  for(int i=0;i<(progressive?10:100) && ok;++i) {
     ok=booksDecodeJpeg(encoded,length,&decoded,&w,&h) && w==1026 && h==759;
     free(decoded);decoded=NULL;
   }
@@ -52,3 +53,5 @@ int main(void) {
   if(!ok)fprintf(stderr,"Large JPEG scaling regression: %ux%u\n",w,h);
   return ok?0:1;
 }
+
+int main(void) {return run(0) || run(1);}

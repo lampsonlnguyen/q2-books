@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+extern "C" int booksProbeJpegFile(const char*,unsigned*,unsigned*);
+
 namespace {
 bool isJpeg(const std::string& path) {
   const auto dot=path.find_last_of('.');
@@ -49,6 +51,13 @@ bool decodeFile(const std::string& path,books::PngPreview& decoded) {
 class PosixCrossPointImageDecoder final : public ImageToFramebufferDecoder {
  public:
   bool getDimensions(const std::string& path,ImageDimensions& dims) const override {
+    if(isJpeg(path)) {
+      unsigned w=0,h=0;
+      if(!booksProbeJpegFile(path.c_str(),&w,&h))return false;
+      dims.width=static_cast<int16_t>(w);
+      dims.height=static_cast<int16_t>(h);
+      return true;
+    }
     books::PngPreview image;
     if(!decodeFile(path,image) || image.width>32767 || image.height>32767)return false;
     dims.width=static_cast<int16_t>(image.width);

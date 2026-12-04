@@ -818,6 +818,11 @@ add_test(NAME books_reader_renders_epub_png
       "$<TARGET_FILE:books-reader>" "${ILLUSTRATED_EPUB_FIXTURE}"
       "${CMAKE_CURRENT_BINARY_DIR}/illustrated-page.pgm")
 
+# Large JPEGs must be scaled before allocating decoded pixels.
+add_executable(books_large_jpeg_test tests/large_jpeg_test.c reader/JpegPreview.c)
+target_link_libraries(books_large_jpeg_test PRIVATE JPEG::JPEG)
+add_test(NAME books_large_jpeg_decode COMMAND books_large_jpeg_test)
+
 # Ensure real reader opens and rasterizes both PNG and JPEG inside the EPUB.
 add_test(NAME books_reader_png_and_jpeg
     COMMAND "${Python3_EXECUTABLE}"

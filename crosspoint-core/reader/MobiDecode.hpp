@@ -89,9 +89,14 @@ struct HuffDecoder {
   std::array<uint64_t,33> low{},high{};
   std::vector<Phrase> phrases;
   FILE* source=nullptr;
+  // Fixed-size direct-mapped cache; only small literal phrases are retained.
+  struct CacheEntry { size_t index=size_t(-1); std::string payload; };
+  std::array<CacheEntry,64> cache{};
   bool load(FILE* f,const std::vector<size_t>& offsets,size_t first,size_t count) {
     source=f;
-    if(count<2||first>=offsets.size()-1||count>offsets.size()-1-first)return false;
+    phrases.clear();
+    for(auto& item:cache){item.index=size_t(-1);item.payload.clear();}
+    if(offsets.size()<2||count<2||first>=offsets.size()-1||count>offsets.size()-1-first)return false;
     std::string s;
     auto read=[&](size_t i){size_t n=offsets[i+1]-offsets[i];return n<=maxRecord&&readAt(f,offsets[i],n,s);};
     if(!read(first)||s.size()<24||s.compare(0,4,"HUFF")||be32(s,4)!=24)return false;
@@ -143,9 +148,15 @@ struct HuffDecoder {
       if(index>=phrases.size())return false;
       pos+=n;
       const auto& phrase=phrases[index];
+      auto& cached=cache[index%cache.size()];
+      if(phrase.literal&&cached.index==index){
+        if(cached.payload.size()>64*1024-out.size())return false;
+        out+=cached.payload;continue;
+      }
       std::string payload;
       if(!readAt(source,phrase.offset,phrase.length,payload))return false;
       if(phrase.literal){
+        if(payload.size()<=256){cached.payload=payload;cached.index=index;}
         if(payload.size()>64*1024-out.size())return false;
         out+=payload;
       }else if(!expand(payload,out,depth+1,work))return false;

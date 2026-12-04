@@ -8,6 +8,7 @@
 #include <set>
 #include <cstdlib>
 #include <utility>
+#include <sys/mman.h>
 
 namespace books::mobipkg {
 constexpr size_t chapterBytes=48*1024, markupBytes=24u*1024*1024, maxChapters=2048;
@@ -137,10 +138,11 @@ inline std::string inlineName(std::string_view s){if(s=="strong")return "b";if(s
 // the shelf cover thumbnail is read straight from the MOBI by ShelfIndexer.
 struct Import {
   struct Chapter{std::string label;bool visible=false;};
-  Book& book;Zip& zip;std::vector<Chapter> chapters{1};
+  Book& book;Zip& zip;std::string_view decodedText;std::vector<Chapter> chapters{1};
   std::string title,body,paragraph,hidden;std::vector<std::string> inlines;
   size_t total=0;bool failed=false;
-  Import(Book& b,Zip& z):book(b),zip(z),title(escape(b.title)){}
+  Import(Book& b,Zip& z):book(b),zip(z),decodedText(b.text),title(escape(b.title)){}
+  Import(Book& b,Zip& z,std::string_view decoded):book(b),zip(z),decodedText(decoded),title(escape(b.title)){}
   Chapter& current(){return chapters.back();}
   void append(std::string_view s){if(failed)return;if(s.size()>markupBytes-total){failed=true;return;}body.append(s);total+=s.size();}
   // Finished chapters go straight to the SD cache so only one chapter of
@@ -184,8 +186,8 @@ struct Import {
     ensureBlock();if(inlines.size()>=16)return;append("<"+name+">");inlines.push_back(std::move(name));
   }
   bool parse(){
-    if(book.html)scan(book.text,[&](size_t,size_t,std::string_view raw,const Tag* t){if(failed)return;if(t)tag(*t);else text(raw);});
-    else {std::string_view raw(book.text);while(!raw.empty()&&!failed){const auto e=raw.find('\n');startBlock();text(raw.substr(0,e),false);closeBlock();if(e==raw.npos)break;raw.remove_prefix(e+1);}}
+    if(book.html)scan(decodedText,[&](size_t,size_t,std::string_view raw,const Tag* t){if(failed)return;if(t)tag(*t);else text(raw);});
+    else {std::string_view raw(decodedText);while(!raw.empty()&&!failed){const auto e=raw.find('\n');startBlock();text(raw.substr(0,e),false);closeBlock();if(e==raw.npos)break;raw.remove_prefix(e+1);}}
     closeBlock();
     // A trailing chapter with no visible text is dropped; earlier ones are flushed.
     if(chapters.size()>1&&!current().visible){chapters.pop_back();body.clear();}else if(!failed&&current().visible)flush();
@@ -194,7 +196,7 @@ struct Import {
   bool package(){
     zip.add("mimetype","application/epub+zip");zip.add("META-INF/container.xml","<?xml version=\"1.0\"?><container version=\"1.0\" xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\"><rootfiles><rootfile full-path=\"OEBPS/content.opf\" media-type=\"application/oebps-package+xml\"/></rootfiles></container>");
     if(!parse())return false;
-    std::string().swap(book.text);
+    decodedText={};std::string().swap(book.text);
     std::string manifest,spine,nav;size_t order=0;
     const bool labelled=std::any_of(chapters.begin(),chapters.end(),[](const Chapter& c){return !c.label.empty();});
     for(size_t i=0;i<chapters.size();++i){const auto& c=chapters[i];const auto file=chapterName(i),id="c"+std::to_string(i);
@@ -233,12 +235,21 @@ inline std::string packageMobiBook(const std::string& path,const std::string& di
   // can expose unstable inode/change-time metadata during access.
   auto source=openSource(path);struct stat before{},after{};
   if(!source || ::fstat(::fileno(source.get()),&before)!=0)return fail("Cannot open source",errno);
-  Book book;if(!readBook(path,book,error,false,false)){std::fprintf(stderr,"Books MOBI: decode failed: %s\n",error.c_str());return {};}
-  std::fprintf(stderr,"Books MOBI: decoded %zu bytes\n",book.text.size());
+  std::string spoolName=target+".textXXXXXX";const int spoolFd=::mkstemp(spoolName.data());
+  if(spoolFd<0)return fail("Cannot create decoded text cache",errno);
+  ::unlink(spoolName.c_str());
+  File spool(::fdopen(spoolFd,"w+b"));if(!spool){::close(spoolFd);return fail("Cannot open decoded text cache",errno);}
+  Book book;if(!readBook(path,book,error,false,false,spool.get())){std::fprintf(stderr,"Books MOBI: decode failed: %s\n",error.c_str());return {};}
+  const long decodedSize=std::ftell(spool.get());if(decodedSize<=0)return fail("Empty decoded text cache");
+  struct Mapping{void* ptr;size_t size;~Mapping(){if(ptr!=MAP_FAILED)::munmap(ptr,size);}} mapping{::mmap(nullptr,static_cast<size_t>(decodedSize),PROT_READ,MAP_PRIVATE,spoolFd,0),static_cast<size_t>(decodedSize)};
+  if(mapping.ptr==MAP_FAILED)return fail("Cannot map decoded text cache",errno);
+  const std::string_view decoded(static_cast<const char*>(mapping.ptr),mapping.size);
+  if(!book.html)book.encoding=validUtf8(decoded)?65001:1252;
+  std::fprintf(stderr,"Books MOBI: decoded %zu bytes\n",decoded.size());
   std::string temp=target+".partXXXXXX";const int fd=::mkstemp(temp.data());
   if(fd<0)return fail("Cannot create EPUB cache",errno);
   FILE* f=::fdopen(fd,"wb");if(!f){const int e=errno;::close(fd);::unlink(temp.c_str());return fail("Cannot open EPUB cache",e);}
-  Zip zip(f);Import importer(book,zip);
+  Zip zip(f);Import importer(book,zip,decoded);
   const bool built=importer.package();const int writeError=zip.ok?0:errno;
   const bool closed=std::fclose(f)==0;const int closeError=closed?0:errno;
   if(!built||!closed){::unlink(temp.c_str());return fail(!zip.ok||!closed?"Cannot write EPUB cache":"MOBI conversion failed",writeError?writeError:closeError);}

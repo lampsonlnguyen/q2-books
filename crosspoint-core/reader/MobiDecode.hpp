@@ -82,6 +82,91 @@ inline File openSource(const std::string& path) {
 inline bool readAt(FILE* f,size_t at,size_t n,std::string& out) {
   out.resize(n);return f&&std::fseek(f,static_cast<long>(at),SEEK_SET)==0&&std::fread(out.data(),1,n,f)==n;
 }
+// HUFF/CDIC tables are shared across text records. Keep phrase payloads on disk.
+struct HuffDecoder {
+  struct Phrase { size_t offset; unsigned length; bool literal; };
+  std::array<uint32_t,256> lookup{};
+  std::array<uint64_t,33> low{},high{};
+  std::vector<Phrase> phrases;
+  FILE* source=nullptr;
+  // Fixed-size direct-mapped cache; only small literal phrases are retained.
+  struct CacheEntry { size_t index=size_t(-1); std::string payload; };
+  std::array<CacheEntry,64> cache{};
+  bool load(FILE* f,const std::vector<size_t>& offsets,size_t first,size_t count) {
+    source=f;
+    phrases.clear();
+    for(auto& item:cache){item.index=size_t(-1);item.payload.clear();}
+    if(offsets.size()<2||count<2||first>=offsets.size()-1||count>offsets.size()-1-first)return false;
+    std::string s;
+    auto read=[&](size_t i){size_t n=offsets[i+1]-offsets[i];return n<=maxRecord&&readAt(f,offsets[i],n,s);};
+    if(!read(first)||s.size()<24||s.compare(0,4,"HUFF")||be32(s,4)!=24)return false;
+    size_t a=be32(s,8),b=be32(s,12);
+    if(a>s.size()||s.size()-a<1024||b>s.size()||s.size()-b<256)return false;
+    for(size_t i=0;i<256;++i){auto v=be32(s,a+4*i);unsigned n=v&31;
+      if(!n||(n<=8&&!(v&128)))return false;lookup[i]=v;}
+    for(unsigned n=1;n<=32;++n){
+      low[n]=uint64_t(be32(s,b+8*(n-1)))<<(32-n);
+      high[n]=((uint64_t(be32(s,b+8*(n-1)+4))+1)<<(32-n))-1;
+    }
+    size_t total=0;unsigned bits=0;
+    for(size_t i=first+1;i<first+count;++i){
+      if(!read(i)||s.size()<16||s.compare(0,4,"CDIC")||be32(s,4)!=16)return false;
+      size_t declared=be32(s,8);unsigned width=be32(s,12);
+      if(!declared||declared>262144||width>16)return false;
+      if(i==first+1){total=declared;bits=width;phrases.reserve(total);}
+      if(declared!=total||width!=bits||phrases.size()>=total)return false;
+      size_t n=std::min(size_t(1)<<bits,total-phrases.size());
+      if(n>(s.size()-16)/2)return false;
+      for(size_t j=0;j<n;++j){
+        size_t p=16+be16(s,16+2*j);
+        if(p<16+2*n||p>s.size()||s.size()-p<2)return false;
+        unsigned h=be16(s,p),len=h&32767;
+        if(len>s.size()-p-2)return false;
+        phrases.push_back({offsets[i]+p+2,len,(h&32768)!=0});
+      }
+    }
+    return phrases.size()==total;
+  }
+  bool expand(std::string_view data,std::string& out,unsigned depth,size_t& work) {
+    if(depth>32)return false;
+    size_t pos=0, end=data.size()*8;
+    while(pos<end){
+      if(!work)return false;--work;
+      uint64_t window=0;size_t base=pos/8;
+      for(unsigned j=0;j<5;++j)window=(window<<8)|(base+j<data.size()?byte(data,base+j):0);
+      uint32_t code=uint32_t(window>>(8-pos%8));
+      uint32_t entry=lookup[code>>24];unsigned n=entry&31;
+      uint64_t ceiling=((uint64_t(entry>>8)+1)<<(32-n))-1;
+      if(!(entry&128)){
+        while(n<=32&&code<low[n])++n;
+        if(n>32)return false;
+        ceiling=high[n];
+      }
+      if(n>end-pos)break;
+      if(code>ceiling||ceiling>0xffffffffULL)return false;
+      size_t index=static_cast<size_t>((ceiling-code)>>(32-n));
+      if(index>=phrases.size())return false;
+      pos+=n;
+      const auto& phrase=phrases[index];
+      auto& cached=cache[index%cache.size()];
+      if(phrase.literal&&cached.index==index){
+        if(cached.payload.size()>64*1024-out.size())return false;
+        out+=cached.payload;continue;
+      }
+      std::string payload;
+      if(!readAt(source,phrase.offset,phrase.length,payload))return false;
+      if(phrase.literal){
+        if(payload.size()<=256){cached.payload=payload;cached.index=index;}
+        if(payload.size()>64*1024-out.size())return false;
+        out+=payload;
+      }else if(!expand(payload,out,depth+1,work))return false;
+    }
+    return true;
+  }
+  bool decode(std::string_view data,std::string& out){
+    out.clear();size_t work=262144;return expand(data,out,0,work);
+  }
+};
 inline int imageType(std::string_view s) {
   if(s.starts_with("\x89PNG\r\n\x1a\n"))return 1;
   if(s.starts_with("\xff\xd8\xff"))return 2;
@@ -115,15 +200,18 @@ inline bool readBook(const std::string& path,Book& book,std::string& error,bool 
   if(off[1]-off[0]<16||off[1]-off[0]>maxRecord||!readAt(file.get(),off[0],off[1]-off[0],record))return fail("Invalid ebook header");
   const unsigned compression=be16(record,0),records=be16(record,8);const size_t expected=be32(record,4);
   if(be16(record,12))return fail("DRM-protected MOBI/PRC");
-  if(!metadataOnly&&compression!=1&&compression!=2)return fail("Unsupported MOBI compression");
+  if(!metadataOnly&&compression!=1&&compression!=2&&compression!=17480)return fail("Unsupported MOBI compression");
   if(!expected||!records||records>=count||(!metadataOnly&&expected>(spool?32u*1024*1024:maxText)))return fail("Invalid records or decoded text exceeds import limit");
-  unsigned flags=0;size_t cover=size_t(-1),thumb=size_t(-1);
+  HuffDecoder huff; unsigned flags=0;size_t cover=size_t(-1),thumb=size_t(-1);
   book.html=kind=="BOOKMOBI";
   if(book.html){
     if(record.size()<40||record.compare(16,4,"MOBI"))return fail("Invalid MOBI header");
     const size_t length=be32(record,20);if(length<24||length>record.size()-16)return fail("Invalid MOBI header length");
     book.encoding=be32(record,28);if(book.encoding!=1252&&book.encoding!=65001)return fail("Unsupported text encoding");
     const unsigned version=be32(record,36);if(version>=8)return fail("KF8-only MOBI unsupported");
+    if(!metadataOnly&&compression==17480){
+      if(length<104||be32(record,112)<=records||!huff.load(file.get(),off,be32(record,112),be32(record,116)))return fail("Malformed HUFF/CDIC dictionary");
+    }
     if(version>=5&&length>=228)flags=be16(record,242);
     if(length>=76){const size_t a=be32(record,84),n=be32(record,88);if(a<=record.size()&&n<=record.size()-a)book.title=metadataText(std::string_view(record).substr(a,n),book.encoding,1024);}
     if(length>=96){const size_t first=be32(record,108);if(first>records&&first<count)book.firstImage=first;}
@@ -153,10 +241,12 @@ inline bool readBook(const std::string& path,Book& book,std::string& error,bool 
     }
   }
   if(metadataOnly)return true;
+  if(compression==17480&&!book.html)return fail("HUFF/CDIC requires MOBI header");
   if(!spool)book.text.reserve(expected);size_t written=0;std::string decoded;decoded.reserve(4096);
   for(size_t i=1;i<=records;++i){const size_t n=off[i+1]-off[i];if(n>maxRecord||!readAt(file.get(),off[i],n,record))return fail("Invalid text record");
     std::string_view data(record);if(!trimExtras(data,flags))return fail("Malformed MOBI trailing data");
     if(compression==2){if(!decodeRecord(data,decoded))return fail("Malformed PalmDOC compression");data=decoded;}
+    if(compression==17480){if(!huff.decode(data,decoded))return fail("Malformed HUFF/CDIC text");data=decoded;}
     if(data.size()>64*1024)return fail("Oversized text record");
     const size_t remaining=expected-written;if(data.size()>remaining&&i!=records)return fail("Invalid text length");const auto part=data.substr(0,remaining);if(spool){if(std::fwrite(part.data(),1,part.size(),spool)!=part.size())return fail("Cannot write decoded text cache");}else book.text.append(part);written+=part.size();
   }

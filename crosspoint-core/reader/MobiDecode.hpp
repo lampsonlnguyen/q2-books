@@ -99,7 +99,7 @@ inline bool imageBytes(FILE* f,const Book& b,size_t recindex,std::string& out) {
   const size_t i=b.firstImage+recindex-1,n=b.offsets[i+1]-b.offsets[i];
   return n>=8&&n<=maxImage&&readAt(f,b.offsets[i],n,out)&&imageType(out);
 }
-inline bool readBook(const std::string& path,Book& book,std::string& error,bool metadataOnly=false,bool artwork=true) {
+inline bool readBook(const std::string& path,Book& book,std::string& error,bool metadataOnly=false,bool artwork=true,FILE* spool=nullptr) {
   const auto fail=[&](const char* e){error=e;return false;};
   auto file=openSource(path);struct stat st{};
   if(!file||::fstat(::fileno(file.get()),&st)!=0||!S_ISREG(st.st_mode)||st.st_size<78||st.st_size>128ll*1024*1024)return fail("Invalid Palm database");
@@ -116,7 +116,7 @@ inline bool readBook(const std::string& path,Book& book,std::string& error,bool 
   const unsigned compression=be16(record,0),records=be16(record,8);const size_t expected=be32(record,4);
   if(be16(record,12))return fail("DRM-protected MOBI/PRC");
   if(!metadataOnly&&compression!=1&&compression!=2)return fail("Unsupported MOBI compression");
-  if(!expected||!records||records>=count||(!metadataOnly&&expected>maxText))return fail("Invalid records or decoded text exceeds 8 MiB");
+  if(!expected||!records||records>=count||(!metadataOnly&&expected>(spool?32u*1024*1024:maxText)))return fail("Invalid records or decoded text exceeds import limit");
   unsigned flags=0;size_t cover=size_t(-1),thumb=size_t(-1);
   book.html=kind=="BOOKMOBI";
   if(book.html){
@@ -153,15 +153,16 @@ inline bool readBook(const std::string& path,Book& book,std::string& error,bool 
     }
   }
   if(metadataOnly)return true;
-  book.text.reserve(expected);std::string decoded;decoded.reserve(4096);
+  if(!spool)book.text.reserve(expected);size_t written=0;std::string decoded;decoded.reserve(4096);
   for(size_t i=1;i<=records;++i){const size_t n=off[i+1]-off[i];if(n>maxRecord||!readAt(file.get(),off[i],n,record))return fail("Invalid text record");
     std::string_view data(record);if(!trimExtras(data,flags))return fail("Malformed MOBI trailing data");
     if(compression==2){if(!decodeRecord(data,decoded))return fail("Malformed PalmDOC compression");data=decoded;}
     if(data.size()>64*1024)return fail("Oversized text record");
-    const size_t remaining=expected-book.text.size();if(data.size()>remaining&&i!=records)return fail("Invalid text length");book.text.append(data.substr(0,remaining));
+    const size_t remaining=expected-written;if(data.size()>remaining&&i!=records)return fail("Invalid text length");const auto part=data.substr(0,remaining);if(spool){if(std::fwrite(part.data(),1,part.size(),spool)!=part.size())return fail("Cannot write decoded text cache");}else book.text.append(part);written+=part.size();
   }
-  if(book.text.size()!=expected)return fail("Truncated ebook text");
-  if(!book.html)book.encoding=validUtf8(book.text)?65001:1252;
+  if(written!=expected)return fail("Truncated ebook text");
+  if(!book.html&&!spool)book.encoding=validUtf8(book.text)?65001:1252;
+  if(spool&&std::fflush(spool)!=0)return fail("Cannot flush decoded text cache");
   return true;
 }
 } // namespace books::mobipkg

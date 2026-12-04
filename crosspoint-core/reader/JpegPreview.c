@@ -47,8 +47,8 @@ static int decodeJpeg(const unsigned char* bytes,size_t length,
     cinfo.scale_denom=1;
     while(cinfo.scale_denom<8 &&
           (thumbnail ? (cinfo.image_width>384u*cinfo.scale_denom || cinfo.image_height>512u*cinfo.scale_denom) :
-           ((unsigned long long)cinfo.image_width*cinfo.image_height >
-            1048576ULL*cinfo.scale_denom*cinfo.scale_denom)))
+           ((unsigned long long)((cinfo.image_width+cinfo.scale_denom-1)/cinfo.scale_denom)*
+            ((cinfo.image_height+cinfo.scale_denom-1)/cinfo.scale_denom) > 1048576ULL)))
       cinfo.scale_denom*=2;
   }
   cinfo.out_color_space=color?JCS_RGB:JCS_GRAYSCALE;

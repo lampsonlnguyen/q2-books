@@ -36,16 +36,19 @@ static int decodeJpeg(const unsigned char* bytes,size_t length,
   if(jpeg_read_header(&cinfo,TRUE)!=JPEG_HEADER_OK) {
     jpeg_destroy_decompress(&cinfo);return 0;
   }
-  const unsigned sourceLimit=thumbnail?16777216u:1048576u;
+  // Bound source dimensions for all paths; scale before allocating output.
+  const unsigned sourceLimit=16777216u;
   if(!cinfo.image_width||!cinfo.image_height||
      cinfo.image_width>sourceLimit/cinfo.image_height) {
     jpeg_destroy_decompress(&cinfo);return 0;
   }
-  if(thumbnail) {
+  {
     cinfo.scale_num=1;
     cinfo.scale_denom=1;
     while(cinfo.scale_denom<8 &&
-          (cinfo.image_width>384u*cinfo.scale_denom || cinfo.image_height>512u*cinfo.scale_denom))
+          (thumbnail ? (cinfo.image_width>384u*cinfo.scale_denom || cinfo.image_height>512u*cinfo.scale_denom) :
+           ((unsigned long long)cinfo.image_width*cinfo.image_height >
+            1048576ULL*cinfo.scale_denom*cinfo.scale_denom)))
       cinfo.scale_denom*=2;
   }
   cinfo.out_color_space=color?JCS_RGB:JCS_GRAYSCALE;

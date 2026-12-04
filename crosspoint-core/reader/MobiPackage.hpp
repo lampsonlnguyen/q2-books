@@ -237,7 +237,7 @@ inline std::string packageMobiBook(const std::string& path,const std::string& di
   if(!source || ::fstat(::fileno(source.get()),&before)!=0)return fail("Cannot open source",errno);
   std::string spoolName=target+".textXXXXXX";const int spoolFd=::mkstemp(spoolName.data());
   if(spoolFd<0)return fail("Cannot create decoded text cache",errno);
-  ::unlink(spoolName.c_str());
+  struct RemoveSpool{const std::string& path;~RemoveSpool(){::unlink(path.c_str());}} removeSpool{spoolName};
   File spool(::fdopen(spoolFd,"w+b"));if(!spool){::close(spoolFd);return fail("Cannot open decoded text cache",errno);}
   Book book;if(!readBook(path,book,error,false,false,spool.get())){std::fprintf(stderr,"Books MOBI: decode failed: %s\n",error.c_str());return {};}
   const long decodedSize=std::ftell(spool.get());if(decodedSize<=0)return fail("Empty decoded text cache");

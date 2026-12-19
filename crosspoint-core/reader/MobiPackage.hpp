@@ -4,8 +4,6 @@
 #include <charconv>
 #include <cerrno>
 #include <cstring>
-#include <map>
-#include <set>
 #include <cstdlib>
 #include <utility>
 #include <sys/mman.h>
@@ -62,33 +60,49 @@ inline unsigned entity(std::string_view s){
   return it==std::end(names)||it->first!=s?0:it->second;
 }
 inline void xmlCode(std::string& out,unsigned c){switch(c){case '&':out+="&amp;";break;case '<':out+="&lt;";break;case '>':out+="&gt;";break;case '"':out+="&quot;";break;default:utf8(out,c);break;}}
-inline std::string escape(std::string_view s,unsigned encoding=65001,bool html=false){
-  std::string out;out.reserve(s.size());bool valid=true;
+// Visit decoded code points, resolving entities in HTML text. Runs of plain
+// ASCII, the bulk of most books, are handed over whole.
+template<class R,class C> inline void decodeText(std::string_view s,unsigned encoding,bool html,R&& run,C&& code){
+  bool valid=true;
   for(size_t i=0;i<s.size();){
-    if(html&&s[i]=='&'){const auto semi=s.substr(i,std::min<size_t>(32,s.size()-i)).find(';');if(semi!=s.npos&&semi>1){const unsigned c=entity(s.substr(i+1,semi-1));if(c){xmlCode(out,c);i+=semi+1;continue;}}}
-    xmlCode(out,codepoint(s,i,encoding==1252,valid));
+    size_t end=i;while(end<s.size()){const unsigned c=byte(s,end);if(c<32||c>126||c=='&'||c=='<'||c=='>'||c=='"')break;++end;}
+    if(end>i){run(s.substr(i,end-i));i=end;continue;}
+    if(html&&s[i]=='&'){const auto semi=s.substr(i,std::min<size_t>(32,s.size()-i)).find(';');if(semi!=s.npos&&semi>1){const unsigned c=entity(s.substr(i+1,semi-1));if(c){code(c);i+=semi+1;continue;}}}
+    code(codepoint(s,i,encoding==1252,valid));
   }
-  return out;
 }
+inline void escapeTo(std::string& out,std::string_view s,unsigned encoding=65001,bool html=false){
+  decodeText(s,encoding,html,[&](std::string_view run){out.append(run);},[&](unsigned c){xmlCode(out,c);});
+}
+inline std::string escape(std::string_view s){std::string out;out.reserve(s.size());escapeTo(out,s);return out;}
+// Append text to a one-line chapter label: entities decoded, spaces collapsed.
+inline void labelTo(std::string& out,std::string_view s,unsigned encoding,bool html){
+  const auto code=[&](unsigned c){if(out.size()>=236)return;if(c<=32||c==160){if(!out.empty()&&out.back()!=' ')out+=' ';}else utf8(out,c);};
+  decodeText(s,encoding,html,[&](std::string_view run){for(char c:run)code(byte({&c,1},0));},code);
+}
+inline void trimLabel(std::string& s){while(!s.empty()&&s.back()==' ')s.pop_back();}
+// Attributes are parsed on demand: the importer needs them on very few tags.
 struct Tag {
-  std::string name;bool closing=false;std::map<std::string,std::string_view> attrs;
-  std::string_view get(const char* key) const {const auto it=attrs.find(key);return it==attrs.end()?std::string_view{}:it->second;}
+  std::string name;bool closing=false;std::string_view rest;
+  std::string_view get(std::string_view key) const {
+    auto s=rest;if(closing)return {};
+    for(unsigned count=0;!s.empty()&&count<32;){
+      while(!s.empty()&&space(s.front()))s.remove_prefix(1);
+      size_t n=0;while(n<s.size()&&nameChar(s[n]))++n;if(!n){if(!s.empty())s.remove_prefix(1);continue;}
+      const auto found=s.substr(0,n);s.remove_prefix(n);while(!s.empty()&&space(s.front()))s.remove_prefix(1);
+      if(s.empty()||s.front()!='=')continue;
+      s.remove_prefix(1);while(!s.empty()&&space(s.front()))s.remove_prefix(1);if(s.empty())break;
+      std::string_view value;
+      if(s.front()=='"'||s.front()=='\''){const char q=s.front();s.remove_prefix(1);const auto end=s.find(q);value=s.substr(0,end);s=end==s.npos?std::string_view{}:s.substr(end+1);}
+      else {size_t end=0;while(end<s.size()&&!space(s[end]))++end;value=s.substr(0,end);s.remove_prefix(end);if(s.empty()&&value.ends_with('/'))value.remove_suffix(1);}
+      ++count;if(value.size()<=2048&&found.size()==key.size()&&std::equal(found.begin(),found.end(),key.begin(),[](char x,char y){return lower(x)==y;}))return value;
+    }
+    return {};
+  }
 };
 inline Tag parseTag(std::string_view s){
   Tag t;if(s.starts_with('/')){t.closing=true;s.remove_prefix(1);}while(!s.empty()&&space(s.front()))s.remove_prefix(1);
-  size_t n=0;while(n<s.size()&&nameChar(s[n]))++n;if(!n||n>48)return t;t.name=lowerName(s.substr(0,n));s.remove_prefix(n);
-  while(!t.closing&&!s.empty()&&t.attrs.size()<32){
-    while(!s.empty()&&space(s.front()))s.remove_prefix(1);
-    n=0;while(n<s.size()&&nameChar(s[n]))++n;if(!n){if(!s.empty())s.remove_prefix(1);continue;}
-    const auto key=lowerName(s.substr(0,n));s.remove_prefix(n);while(!s.empty()&&space(s.front()))s.remove_prefix(1);
-    if(s.empty()||s.front()!='=')continue;
-    s.remove_prefix(1);while(!s.empty()&&space(s.front()))s.remove_prefix(1);if(s.empty())break;
-    std::string_view value;
-    if(s.front()=='"'||s.front()=='\''){const char q=s.front();s.remove_prefix(1);const auto end=s.find(q);value=s.substr(0,end);s=end==s.npos?std::string_view{}:s.substr(end+1);}
-    else {size_t end=0;while(end<s.size()&&!space(s[end]))++end;value=s.substr(0,end);s.remove_prefix(end);if(s.empty()&&value.ends_with('/'))value.remove_suffix(1);}
-    if(key.size()<=32&&value.size()<=2048)t.attrs.try_emplace(key,value);
-  }
-  return t;
+  size_t n=0;while(n<s.size()&&nameChar(s[n]))++n;if(!n||n>48)return t;t.name=lowerName(s.substr(0,n));t.rest=s.substr(n);return t;
 }
 // Recover malformed legacy attributes at the first '>' rather than swallowing
 // a following paragraph. Bound each scan to avoid quadratic work on bad input.
@@ -133,27 +147,31 @@ inline bool heading(std::string_view s){return s.size()==2&&s[0]=='h'&&s[1]>='1'
 inline bool block(std::string_view s){return heading(s)||s=="p"||s=="div"||s=="blockquote"||s=="center"||s=="li"||s=="section"||s=="article"||s=="pre"||s=="tr"||s=="td"||s=="th";}
 inline std::string inlineName(std::string_view s){if(s=="strong")return "b";if(s=="em")return "i";if(s=="strike"||s=="del")return "s";if(s=="b"||s=="i"||s=="u"||s=="s"||s=="sup"||s=="sub"||s=="small"||s=="a")return std::string(s);return {};}
 // Basic MOBI/PRC import: one pass over the decoded text that keeps paragraphs,
-// headings and simple inline styles. Inline images, filepos links and
-// alignment are intentionally dropped to keep first open cheap on the Q2;
+// headings and simple inline styles. Inline images, links and alignment are
+// intentionally dropped to keep first open cheap on the Q2. The book's own
+// contents page is only used to name chapters and to place their starts;
 // the shelf cover thumbnail is read straight from the MOBI by ShelfIndexer.
 struct Import {
   struct Chapter{std::string label;bool visible=false;};
   Book& book;Zip& zip;std::string_view decodedText;std::vector<Chapter> chapters{1};
   std::string title,body,paragraph,hidden;std::vector<std::string> inlines;
+  struct Content{size_t at;std::string label;};
+  std::vector<Content> contents;size_t nextContent=0;bool labelling=false;
   size_t total=0;bool failed=false;
   Import(Book& b,Zip& z):book(b),zip(z),decodedText(b.text),title(escape(b.title)){}
   Import(Book& b,Zip& z,std::string_view decoded):book(b),zip(z),decodedText(decoded),title(escape(b.title)){}
   Chapter& current(){return chapters.back();}
   void append(std::string_view s){if(failed)return;if(s.size()>markupBytes-total){failed=true;return;}body.append(s);total+=s.size();}
+  void appendText(std::string_view s,bool html){if(failed)return;const size_t before=body.size();escapeTo(body,s,book.encoding,html);const size_t n=body.size()-before;if(n>markupBytes-total)failed=true;else total+=n;}
   // Finished chapters go straight to the SD cache so only one chapter of
   // converted markup is held in RAM alongside the decoded source text.
   void flush(){zip.add("OEBPS/"+chapterName(chapters.size()-1),"<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><title>"+title+"</title></head><body>"+body+"</body></html>");body.clear();}
   void closeInline(size_t depth){while(inlines.size()>depth){append("</"+inlines.back()+">");inlines.pop_back();}}
-  void closeBlock(){closeInline(0);if(!paragraph.empty()){append("</"+paragraph+">");paragraph.clear();}}
+  void closeBlock(){closeInline(0);if(labelling){trimLabel(current().label);labelling=false;}if(!paragraph.empty()){append("</"+paragraph+">");paragraph.clear();}}
   // Only start a new chapter once the current one has visible text, so runs
   // of empty pagebreaks do not become empty TOC entries.
   void split(){closeBlock();if(current().visible&&chapters.size()<maxChapters){flush();chapters.emplace_back();}else if(body.size()>256*1024)failed=true;}
-  void startBlock(std::string name="p"){closeBlock();if(body.size()>=chapterBytes)split();paragraph=std::move(name);append("<"+paragraph+">");}
+  void startBlock(std::string name="p"){closeBlock();if(body.size()>=chapterBytes)split();paragraph=std::move(name);append("<"+paragraph+">");labelling=heading(paragraph)&&current().label.empty();}
   void ensureBlock(){if(paragraph.empty())startBlock();}
   void text(std::string_view raw,bool html=true){
     if(raw.empty()||(!hidden.empty()))return;
@@ -163,8 +181,8 @@ struct Import {
       size_t n=std::min<size_t>(8192,raw.size());if(n<raw.size()&&book.encoding==65001){while(n&&((byte(raw,n)&0xc0)==0x80))--n;}
       if(n<raw.size()&&html){const auto amp=raw.substr(n>32?n-32:0,std::min<size_t>(n,32)).rfind('&');if(amp!=raw.npos){const size_t pos=(n>32?n-32:0)+amp;if(raw.substr(pos,n-pos).find(';')==raw.npos&&pos>0)n=pos;}}
       if(!n)n=std::min<size_t>(8192,raw.size());
-      ensureBlock();const auto part=raw.substr(0,n);append(escape(part,book.encoding,html));current().visible|=!std::all_of(part.begin(),part.end(),space);
-      if(heading(paragraph)&&current().label.empty()&&part.size()<240)current().label=metadataText(part,book.encoding,240);
+      ensureBlock();const auto part=raw.substr(0,n);appendText(part,html);current().visible|=!std::all_of(part.begin(),part.end(),space);
+      if(labelling)labelTo(current().label,part,book.encoding,html);
       raw.remove_prefix(n);
     }
   }
@@ -172,21 +190,59 @@ struct Import {
     const auto& n=t.name;
     if(!hidden.empty()){if(t.closing&&n==hidden)hidden.clear();return;}
     if(!t.closing&&(n=="head"||n=="script"||n=="style"||n=="title"||n=="iframe"||n=="object"||n=="svg")){hidden=n;return;}
-    if(!t.closing&&n=="mbp:pagebreak"){split();return;}
+    // KF8 stores one XHTML file after another; each body starts a chapter.
+    if(!t.closing&&(n=="mbp:pagebreak"||n=="body")){split();return;}
     if(block(n)){
       if(t.closing){closeBlock();return;}
       // h1-h3 begin a chapter so the TOC can jump straight to them.
       if(heading(n)&&n[1]<='3'&&current().visible)split();
       startBlock(heading(n)?n:"p");if(n=="li")append("&#8226; ");return;
     }
-    if(!t.closing&&(n=="br"||n=="hr")){ensureBlock();append("<br/>");return;}
+    if(!t.closing&&(n=="br"||n=="hr")){ensureBlock();append("<br/>");if(labelling)labelTo(current().label," ",65001,false);return;}
     if(!t.closing&&n=="img"){const auto alt=t.get("alt");if(!alt.empty())text(alt);return;}
     auto name=inlineName(n);if(name.empty()||name=="a")return;
     if(t.closing){for(size_t i=inlines.size();i>0;--i)if(inlines[i-1]==name){closeInline(i-1);break;}return;}
     ensureBlock();if(inlines.size()>=16)return;append("<"+name+">");inlines.push_back(std::move(name));
   }
+  // Old Mobipocket books often have no heading tags, only a contents page of
+  // filepos links. Use the page named by <guide>; without one, accept a dense
+  // run of three or more ascending forward links near the start of the book.
+  // Both scans are limited to 256 KB, whatever the book size.
+  void readContents(){
+    constexpr size_t windowBytes=256*1024,linkGap=2048;
+    size_t start=noPosition;bool guide=false;
+    const auto head=decodedText.substr(0,64*1024);
+    if(const auto at=head.find("<guide");at!=head.npos)scan(head.substr(at),[&](size_t,size_t,std::string_view,const Tag* t){
+      if(!t||guide)return;
+      if(t->closing){guide=t->name=="guide";return;}
+      if(t->name=="reference"&&start==noPosition&&lowerName(t->get("type"))=="toc")start=number(t->get("filepos"));});
+    const bool declared=start<decodedText.size();if(!declared)start=0;
+    bool done=false,open=false;size_t last=0,target=0;std::string label;
+    scan(decodedText.substr(start,windowBytes),[&](size_t from,size_t to,std::string_view raw,const Tag* t){
+      if(done)return;
+      if(!t){if(open)labelTo(label,raw,book.encoding,true);return;}
+      if(t->name=="mbp:pagebreak"||(!contents.empty()&&from-last>(declared?8*linkGap:linkGap))){if(contents.size()>=(declared?1u:3u)){done=true;return;}contents.clear();}
+      if(t->name!="a")return;
+      if(!t->closing){const auto value=t->get("filepos");open=!value.empty();target=open?number(value):0;label.clear();return;}
+      if(!open)return;
+      open=false;trimLabel(label);
+      // Skip note marks such as [1]: a chapter name has a letter in it.
+      const bool named=std::any_of(label.begin(),label.end(),[](char c){return (lower(c)>='a'&&lower(c)<='z')||static_cast<unsigned char>(c)>127;});
+      if(!named||target>=decodedText.size()||contents.size()>=maxChapters)return;
+      if(!declared&&(target<=start+to||(!contents.empty()&&target<=contents.back().at)))return;
+      contents.push_back({target,label});last=from;
+    });
+    if(contents.size()<(declared?1u:3u))contents.clear();
+    std::stable_sort(contents.begin(),contents.end(),[](const Content& a,const Content& b){return a.at<b.at;});
+  }
+  void reach(size_t at){
+    if(nextContent>=contents.size()||at<contents[nextContent].at)return;
+    split();if(current().label.empty())current().label=contents[nextContent].label;
+    while(nextContent<contents.size()&&at>=contents[nextContent].at)++nextContent;
+  }
   bool parse(){
-    if(book.html)scan(decodedText,[&](size_t,size_t,std::string_view raw,const Tag* t){if(failed)return;if(t)tag(*t);else text(raw);});
+    if(book.html)readContents();
+    if(book.html)scan(decodedText,[&](size_t at,size_t,std::string_view raw,const Tag* t){if(failed)return;reach(at);if(t)tag(*t);else text(raw);});
     else {std::string_view raw(decodedText);while(!raw.empty()&&!failed){const auto e=raw.find('\n');startBlock();text(raw.substr(0,e),false);closeBlock();if(e==raw.npos)break;raw.remove_prefix(e+1);}}
     closeBlock();
     // A trailing chapter with no visible text is dropped; earlier ones are flushed.
@@ -215,7 +271,7 @@ inline std::string cachePath(const std::string& path,const std::string& dir){
   struct stat st{};if(::lstat(path.c_str(),&st)!=0||!S_ISREG(st.st_mode)||st.st_size<78)return {};
   uint64_t hash=14695981039346656037ull;const auto mix=[&](uint64_t v){for(int i=0;i<8;++i){hash^=(v>>(i*8))&255u;hash*=1099511628211ull;}};
   for(unsigned char c:path){hash^=c;hash*=1099511628211ull;}mix(st.st_size);mix(st.st_mtime);mix(st.st_mtim.tv_nsec);
-  char name[48];std::snprintf(name,sizeof name,"/mobi-r4-%016llx.epub",static_cast<unsigned long long>(hash));return dir+name;
+  char name[48];std::snprintf(name,sizeof name,"/mobi-r5-%016llx.epub",static_cast<unsigned long long>(hash));return dir+name;
 }
 inline bool validCache(const std::string& path){auto f=openSource(path);struct stat st{};std::string start,end;return f&&::fstat(::fileno(f.get()),&st)==0&&S_ISREG(st.st_mode)&&st.st_size>=26&&st.st_size<=64ll*1024*1024&&readAt(f.get(),0,4,start)&&start=="PK\x03\x04"&&readAt(f.get(),static_cast<size_t>(st.st_size)-22,22,end)&&end.starts_with("PK\x05\x06")&&end[20]==0&&end[21]==0;}
 } // namespace books::mobipkg
@@ -239,6 +295,7 @@ inline std::string packageMobiBook(const std::string& path,const std::string& di
   if(spoolFd<0)return fail("Cannot create decoded text cache",errno);
   struct RemoveSpool{const std::string& path;~RemoveSpool(){::unlink(path.c_str());}} removeSpool{spoolName};
   File spool(::fdopen(spoolFd,"w+b"));if(!spool){::close(spoolFd);return fail("Cannot open decoded text cache",errno);}
+  std::setvbuf(spool.get(),nullptr,_IOFBF,64*1024); // fewer, larger SD writes
   Book book;if(!readBook(path,book,error,false,false,spool.get())){std::fprintf(stderr,"Books MOBI: decode failed: %s\n",error.c_str());return {};}
   const long decodedSize=std::ftell(spool.get());if(decodedSize<=0)return fail("Empty decoded text cache");
   struct Mapping{void* ptr;size_t size;~Mapping(){if(ptr!=MAP_FAILED)::munmap(ptr,size);}} mapping{::mmap(nullptr,static_cast<size_t>(decodedSize),PROT_READ,MAP_PRIVATE,spoolFd,0),static_cast<size_t>(decodedSize)};
@@ -249,6 +306,7 @@ inline std::string packageMobiBook(const std::string& path,const std::string& di
   std::string temp=target+".partXXXXXX";const int fd=::mkstemp(temp.data());
   if(fd<0)return fail("Cannot create EPUB cache",errno);
   FILE* f=::fdopen(fd,"wb");if(!f){const int e=errno;::close(fd);::unlink(temp.c_str());return fail("Cannot open EPUB cache",e);}
+  std::setvbuf(f,nullptr,_IOFBF,64*1024);
   Zip zip(f);Import importer(book,zip,decoded);
   const bool built=importer.package();const int writeError=zip.ok?0:errno;
   const bool closed=std::fclose(f)==0;const int closeError=closed?0:errno;
@@ -256,6 +314,8 @@ inline std::string packageMobiBook(const std::string& path,const std::string& di
   if(::fstat(::fileno(source.get()),&after)!=0||before.st_size!=after.st_size||before.st_mtime!=after.st_mtime||before.st_mtim.tv_nsec!=after.st_mtim.tv_nsec||cachePath(path,dir)!=target){::unlink(temp.c_str());return fail("Source changed during import");}
   if(!validCache(temp)){::unlink(temp.c_str());return fail("Invalid generated EPUB");}
   if(::rename(temp.c_str(),target.c_str())!=0){const int e=errno;::unlink(temp.c_str());return fail("Cannot publish EPUB cache",e);}
+  // Reclaim the SD space of this book's package from the previous importer.
+  std::string previous=target;previous.replace(previous.rfind("/mobi-r5-"),9,"/mobi-r4-");::unlink(previous.c_str());
   std::fprintf(stderr,"Books MOBI: EPUB ready (%u bytes, %zu chapters)\n",zip.offset,importer.chapters.size());
   return target;
 }

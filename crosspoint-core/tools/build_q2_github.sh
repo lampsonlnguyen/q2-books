@@ -22,7 +22,7 @@ if ! test -e "$root/usr/lib/libcurl.so.4"; then
   exit 1
 fi
 ln -sfn libcurl.so.4 "$root/usr/lib/libcurl.so"
-git clone --quiet --depth 1 --branch shanlingq2 https://github.com/DiamondBond/q2-librespot.git "$work/librespot"
+git clone --quiet --depth 1 --branch q2-v1.10 https://github.com/DiamondBond/q2-librespot.git "$work/librespot"
 test "$(git -C "$work/librespot" rev-parse HEAD)" = 4775f9c0b8f02cb76166482abb0d0dc5416f572f
 mkdir -p "$work/headers/gnu"
 cp /usr/mipsel-linux-gnu/include/gnu/stubs-o32_hard.h "$work/headers/gnu/stubs-o32_hard_2008.h"

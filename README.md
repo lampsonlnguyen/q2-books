@@ -2,6 +2,17 @@
 
 CrossPod (Q2 Books) is a standalone ebook reader card app for [Q2 Pod](https://github.com/DiamondBond/q2-pod), porting the actual [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) engine to the Q2's MIPS Linux environment. No ESP32 firmware is shipped. The project prioritizes faithful rendering, multilingual text, responsive wheel controls and low memory/CPU use on the Q2's 128 MB of shared RAM.
 
+<!-- q2-readme-screenshots -->
+## Screenshots
+
+CrossPoint reader host-renderer preview of Vietnamese EPUB text at 375 × 320 (December 4 development build; not a capture of the latest hardware release).
+
+<p align="center">
+  <img src="docs/screenshots/vietnamese-reader.png" width="240" alt="Vietnamese EPUB rendering">
+</p>
+
+<!-- /q2-readme-screenshots -->
+
 ## Install
 
 1. Download an installable `books-q2-v*.zip` from [GitHub Releases](https://github.com/lampsonlnguyen/q2-books/releases) and verify its accompanying SHA-256 checksum.

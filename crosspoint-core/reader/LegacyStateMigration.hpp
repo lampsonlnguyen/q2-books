@@ -7,6 +7,7 @@
 // program files are not used). This file is the only place the old id is
 // named. Cache, fonts and program files are not copied: they are rebuilt or
 // shipped with the new folder.
+#include "AppDir.hpp"
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -62,7 +63,7 @@ inline bool copyMigratedFile(const std::string& from, const std::string& to) {
 // Run once per card: returns the number of files brought over. Files that
 // already exist in |to| are kept (the new folder wins).
 inline int migrateLegacyState(const std::string& from = kLegacyStateDir,
-                              const std::string& to = "/mnt/mmc/.books") {
+                              const std::string& to = books::appDir()) {
   struct stat st {};
   if (::stat(to.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) return 0;
   const std::string mark = to + "/" + kMigratedMark;

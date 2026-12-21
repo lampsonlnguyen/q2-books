@@ -67,6 +67,7 @@ cat > "$out/card/.books/q2app" <<'MANIFEST'
 name=Books
 game=1
 row=library
+relocatable=1
 MANIFEST
 cat > "$out/card/.books/README.txt" <<'NOTICE'
 Books early hardware alpha — NOT a firmware update.

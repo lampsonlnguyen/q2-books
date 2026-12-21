@@ -2,6 +2,7 @@
 #pragma once
 // Bounded, atomic reading-history adapter for the Q2 Books bookshelf.
 // History contains paths only; the EPUB reader and its Section cache are unchanged.
+#include "AppDir.hpp"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
@@ -14,7 +15,7 @@ namespace books {
 constexpr size_t kMaxRecentBooks=20;
 inline std::string recentBooksFile() {
   const char* state=std::getenv("BOOKS_STATE_DIR");
-  return std::string(state&&*state?state:"/mnt/mmc/.books")+"/recent-books.conf";
+  return std::string(state&&*state?state:books::appDir())+"/recent-books.conf";
 }
 inline std::string hexBookPath(const std::string& path) {
   static constexpr char digits[]="0123456789abcdef";

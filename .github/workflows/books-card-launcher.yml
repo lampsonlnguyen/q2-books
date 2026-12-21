@@ -26,7 +26,7 @@ jobs:
       - name: Enforce Q2 Pod game-card entrypoint and manifest
         run: |
           set -euo pipefail
-          grep -F 'ROOT=${BOOKS_APP_DIR:-/mnt/mmc/.books}' \
+          grep -F 'ROOT=${BOOKS_APP_DIR:-${Q2_APP_DIR:-}}' \
             crosspoint-core/platform/q2/books-launcher.sh
           grep -F 'BIN="$ROOT/books-engine"' \
             crosspoint-core/platform/q2/books-launcher.sh

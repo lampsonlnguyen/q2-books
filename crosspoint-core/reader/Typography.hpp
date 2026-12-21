@@ -3,6 +3,7 @@
 // Q2-specific multi-family typography preferences. Font files are CrossPoint
 // CPFONT v4: each selectable 8..14pt size MUST have its own raster/metrics.
 // CrossInk's scalable-font menu inspired this range, not scaled 12pt bitmaps.
+#include "AppDir.hpp"
 #include <dirent.h>
 
 #include <algorithm>
@@ -36,7 +37,7 @@ inline int nextTypographySize(int current) {
 }
 inline std::string typographyRoot() {
   const char* env=std::getenv("BOOKS_STATE_DIR");
-  return env && *env ? env : "/mnt/mmc/.books";
+  return env && *env ? env : books::appDir();
 }
 // RD-05 user fonts: <Fonts>/<Name>-<size>.cpfont (CrossPoint CPFONT v4, made
 // with CrossPoint's font tools), sizes 8 through 14; a family is offered when

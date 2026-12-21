@@ -15,6 +15,7 @@
 //
 // A translation whose letters the menu font can't draw (setUiGlyphCheck)
 // is shown in English, never as boxes or question marks.
+#include "AppDir.hpp"
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -29,7 +30,7 @@ namespace books {
 
 inline std::string uiStateDir() {
   const char* env = std::getenv("BOOKS_STATE_DIR");
-  return env && *env ? env : "/mnt/mmc/.books";
+  return env && *env ? env : books::appDir();
 }
 // Q2 Pod's settings file (BOOKS_SYSTEM_CONFIG for tests); its language
 // copies sit beside it.

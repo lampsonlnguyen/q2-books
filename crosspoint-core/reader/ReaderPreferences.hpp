@@ -3,6 +3,7 @@
 // Versioned, atomic SD-card preferences. No firmware/app framework dependency.
 // Changes to these fields invalidate original CrossPoint Section cache via
 // ReaderRenderSpec's existing comparison, not manual cache deletion.
+#include "AppDir.hpp"
 #include "ReadingPosition.hpp"
 #include <algorithm>
 #include <cstdint>
@@ -64,7 +65,7 @@ inline bool validReaderPreferences(const ReaderPreferences& p) {
 }
 inline std::string readerPreferencesFile() {
   const char* root=std::getenv("BOOKS_STATE_DIR");
-  return std::string(root&&*root?root:"/mnt/mmc/.books")+"/reading-settings.conf";
+  return std::string(root&&*root?root:books::appDir())+"/reading-settings.conf";
 }
 inline bool loadReaderPreferences(ReaderPreferences& value) {
   FILE* f=std::fopen(readerPreferencesFile().c_str(),"rb");

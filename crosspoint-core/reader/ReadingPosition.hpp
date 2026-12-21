@@ -2,6 +2,7 @@
 #pragma once
 // Small POSIX adapter for Books's per-book reading position.
 // Does not replace the upstream CrossPoint page or metadata engine.
+#include "AppDir.hpp"
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -23,7 +24,7 @@ struct ReadingPosition {
 
 inline std::string positionFile(const std::string& book) {
   const char* overrideDir=std::getenv("BOOKS_STATE_DIR");
-  const std::string dir=(overrideDir && *overrideDir)?overrideDir:"/mnt/mmc/.books";
+  const std::string dir=(overrideDir && *overrideDir)?overrideDir:books::appDir();
   // FNV-1a over the complete path, not the potentially duplicate book title.
   uint64_t hash=14695981039346656037ULL;
   for (unsigned char byte:book) { hash^=byte; hash*=1099511628211ULL; }

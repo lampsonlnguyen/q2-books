@@ -2,6 +2,7 @@
 #pragma once
 // Q2 POSIX HTTP/1.1 and verified HTTPS transport. The HTTPS backend uses
 // Q2 Pod's existing libcurl and CA bundle; no ESP32 or firmware ownership.
+#include "AppDir.hpp"
 #include <algorithm>
 #include <cerrno>
 #include <csignal>
@@ -250,7 +251,7 @@ inline size_t httpsHeaderCallback(char* bytes,size_t unit,size_t count,void* con
 }
 inline std::string httpsCaBundle() {
   const char* state=std::getenv("BOOKS_STATE_DIR");
-  const std::string card=std::string(state&&*state?state:"/mnt/mmc/.books")+"/ca-bundle.pem";
+  const std::string card=std::string(state&&*state?state:books::appDir())+"/ca-bundle.pem";
   struct stat info{};
   if(::stat(card.c_str(),&info)==0 && S_ISREG(info.st_mode) && info.st_size>1024 &&
      ::access(card.c_str(),R_OK)==0)return card;

@@ -3,6 +3,7 @@
 // TextBlock, GfxRenderer and font rasterizer, with POSIX XML and Q2 display/input.
 // XHTML structure extraction is provisional. CSS, images, ruby and links are
 // NOT faithfully rendered until original ChapterHtmlSlimParser is ported.
+#include "AppDir.hpp"
 #include <BidiUtils.h>
 #include <BookMetadataCache.h>
 #include <ContainerParser.h>
@@ -752,10 +753,10 @@ class Reader {
   static std::string stateCacheDir() {
     const char* state=std::getenv("BOOKS_STATE_DIR");
     struct stat cardDir{};
-    const bool cardMounted=::stat("/mnt/mmc/.books",&cardDir)==0 &&
+    const bool cardMounted=::stat(books::appDir(),&cardDir)==0 &&
                           S_ISDIR(cardDir.st_mode);
     const std::string base=state&&*state?state:
-                           (cardMounted?"/mnt/mmc/.books":"/tmp");
+                           (cardMounted?books::appDir():"/tmp");
     return base+"/cache";
   }
   static std::string resolvePackage(const std::string& book,std::string& openError) {
@@ -798,10 +799,10 @@ class Reader {
         }
     const char* state=std::getenv("BOOKS_STATE_DIR");
     struct stat cardDir{};
-    const bool cardMounted=::stat("/mnt/mmc/.books",&cardDir)==0 &&
+    const bool cardMounted=::stat(books::appDir(),&cardDir)==0 &&
                           S_ISDIR(cardDir.st_mode);
     const std::string base=state&&*state?state:
-                           (cardMounted?"/mnt/mmc/.books":"/tmp");
+                           (cardMounted?books::appDir():"/tmp");
     const std::string cache=base+"/cache";
     Storage.mkdir(cache.c_str());
     char folder[44];
@@ -6564,16 +6565,20 @@ int main(int argc,char** argv) {
   books::httpAbortFlag=&interrupted;  // SIGTERM stops a running transfer
   bookslayout::layoutAbortFlag=&interrupted;  // and an overlong word's layout
   // Bring the user's files over from the app's former folder, once, before
-  // anything reads state (not when a test points the state elsewhere).
+  // anything reads state (not when a test points the state off the card).
+  // The card launcher always sets BOOKS_STATE_DIR to the app folder, so a
+  // folder on the card still counts.
   const char* stateOverride=std::getenv("BOOKS_STATE_DIR");
-  const bool onCard=!(stateOverride && *stateOverride);
+  const bool hasOverride=stateOverride && *stateOverride;
+  const bool onCard=!hasOverride || std::strncmp(stateOverride,"/mnt/mmc/",9)==0;
+  const std::string stateDir=hasOverride?std::string(stateOverride):std::string(books::appDir());
   if(argc==2 && (std::strcmp(argv[1],"--version")==0 || std::strcmp(argv[1],"--about")==0)) {
     std::printf("Books %s\n%s\n",BOOKS_VERSION,books::kAboutText);
     return 0;
   }
   // Card apps start with NO book argument; the on-device picker owns launch.
   if(argc==1) {
-    if(onCard)(void)books::migrateLegacyState();
+    if(onCard)(void)books::migrateLegacyState(books::kLegacyStateDir,stateDir);
     return runCardApp("/mnt/mmc/Books");
   }
 #ifndef BOOKS_Q2_RUNTIME
@@ -7319,7 +7324,7 @@ int main(int argc,char** argv) {
     std::fputs("Books: open an .epub, .txt, .md, .html, .htm, .mobi or .prc book\n",stderr);
     return 2;
   }
-  if(!dry && onCard)(void)books::migrateLegacyState();
+  if(!dry && onCard)(void)books::migrateLegacyState(books::kLegacyStateDir,stateDir);
   if(!dry && !installExitHandlers())return 5;
   // Destroy the reader and flush progress before releasing the input socket.
   books::Q2SocketInput input;

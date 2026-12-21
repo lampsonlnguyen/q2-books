@@ -22,8 +22,12 @@ if ! test -e "$root/usr/lib/libcurl.so.4"; then
   exit 1
 fi
 ln -sfn libcurl.so.4 "$root/usr/lib/libcurl.so"
-git clone --quiet --depth 1 --branch shanlingq2 https://github.com/DiamondBond/q2-librespot.git "$work/librespot"
-test "$(git -C "$work/librespot" rev-parse HEAD)" = 4775f9c0b8f02cb76166482abb0d0dc5416f572f
+# Fetch the pinned commit itself: the shanlingq2 branch has moved past it.
+librespot=4775f9c0b8f02cb76166482abb0d0dc5416f572f
+git init --quiet "$work/librespot"
+git -C "$work/librespot" fetch --quiet --depth 1 https://github.com/DiamondBond/q2-librespot.git "$librespot"
+git -C "$work/librespot" checkout --quiet FETCH_HEAD
+test "$(git -C "$work/librespot" rev-parse HEAD)" = "$librespot"
 mkdir -p "$work/headers/gnu"
 cp /usr/mipsel-linux-gnu/include/gnu/stubs-o32_hard.h "$work/headers/gnu/stubs-o32_hard_2008.h"
 flags="--target=mipsel-linux-gnu -march=mips32r2 -mabi=32 -mfp64 -mnan=2008 -mabs=2008 -mabicalls -O2 -fPIC -D_FILE_OFFSET_BITS=64 -D_GLIBCXX_USE_CXX11_ABI=0 -isystem $work/headers -isystem /usr/mipsel-linux-gnu/include"

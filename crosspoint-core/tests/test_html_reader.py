@@ -108,6 +108,22 @@ def check():
         image.write_bytes(png(b"\x00\xff\x00"))
         run("--inspect-toc", html)
         assert len(list((state / "cache").glob("html-*.epub"))) == 4
+        # Without images the source alone names the package: a second open
+        # reuses the file untouched, and an edit makes another.
+        plain, = (state / "cache").glob("html-s1-*.epub")
+        before = plain.stat()
+        run("--validate", western)
+        assert plain.stat().st_mtime_ns == before.st_mtime_ns and plain.stat().st_ino == before.st_ino
+        western.write_bytes(b"<p>caf\xe9 changed</p>")
+        assert "matches=1" in run("--test-book-search", western, "café changed")
+        assert len(list((state / "cache").glob("html-s1-*.epub"))) == 2
+        # UTF-16 is not searched for images, so its images are still rechecked.
+        wide.write_bytes("<p>Wide</p><img src='art/local image.png'>".encode("utf-16"))
+        assert "Books rendered images: 1" in run("--render-images", wide, root / "wide.pgm")
+        count = len(list((state / "cache").glob("html-v1-*.epub")))
+        image.write_bytes(png(b"\x00\x00\xff"))
+        run("--validate", wide)
+        assert len(list((state / "cache").glob("html-v1-*.epub"))) == count + 1
         too_large = books / "Too large.htm"
         too_large.write_bytes(b"x" * (1024 * 1024 + 1))
         run("--inspect-toc", too_large, success=False)

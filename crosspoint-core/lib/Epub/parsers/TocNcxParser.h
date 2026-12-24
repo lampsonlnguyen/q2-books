@@ -2,6 +2,8 @@
 #include <Print.h>
 #include <expat.h>
 
+#include "Epub/XmlEntityFeed.h"
+
 #include <string>
 
 class BookMetadataCache;
@@ -11,6 +13,7 @@ class TocNcxParser final : public Print {
 
   const std::string& baseContentPath;
   size_t remainingSize;
+  XmlEntityFeed feed;
   XML_Parser parser = nullptr;
   ParserState state = START;
   BookMetadataCache* cache;

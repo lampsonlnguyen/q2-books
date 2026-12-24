@@ -4,6 +4,8 @@
 #include <Logging.h>
 #include <XmlParserUtils.h>
 
+#include <algorithm>
+
 #include "Epub/BookMetadataCache.h"
 
 bool TocNcxParser::setup() {
@@ -30,17 +32,8 @@ size_t TocNcxParser::write(const uint8_t* buffer, const size_t size) {
   auto remainingInBuffer = size;
 
   while (remainingInBuffer > 0) {
-    void* const buf = XML_GetBuffer(parser, 1024);
-    if (!buf) {
-      LOG_DBG("TOC", "Couldn't allocate memory for buffer");
-      destroyXmlParser(parser);
-      return 0;
-    }
-
-    const auto toRead = remainingInBuffer < 1024 ? remainingInBuffer : 1024;
-    memcpy(buf, currentBufferPos, toRead);
-
-    if (XML_ParseBuffer(parser, static_cast<int>(toRead), remainingSize == toRead) == XML_STATUS_ERROR) {
+    const auto toRead = std::min(remainingInBuffer, XmlEntityFeed::kSlice);
+    if (feed.parse(parser, currentBufferPos, toRead, remainingSize == toRead) == XML_STATUS_ERROR) {
       LOG_DBG("TOC", "Parse error at line %lu: %s", XML_GetCurrentLineNumber(parser),
               XML_ErrorString(XML_GetErrorCode(parser)));
       destroyXmlParser(parser);

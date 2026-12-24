@@ -260,13 +260,14 @@ add_test(NAME crosspoint_epub_check_cli
 
 # Original CrossPoint OPF manifest and spine parser. Temporary storage and
 # metadata-cache callback are POSIX transitional adapters (full cache to port).
-add_library(crosspoint_opf STATIC lib/Epub/parsers/ContentOpfParser.cpp)
+add_library(crosspoint_opf STATIC lib/Epub/parsers/ContentOpfParser.cpp lib/Epub/htmlEntities.cpp)
 target_include_directories(crosspoint_opf PUBLIC
     platform/posix
     lib/Epub/parsers
     lib/XmlParserUtils
     lib/Serialization
     lib/Epub
+    lib
 )
 target_link_libraries(crosspoint_opf PUBLIC EXPAT::EXPAT)
 add_executable(crosspoint_opf_spine_tests tests/opf_spine_test.cpp)
@@ -998,6 +999,13 @@ add_executable(books_flow_renderer_tests tests/flow_renderer_test.cpp)
 target_include_directories(books_flow_renderer_tests PRIVATE reader)
 target_compile_options(books_flow_renderer_tests PRIVATE -UNDEBUG)
 add_test(NAME books_cover_flow_renderer_cache_progress COMMAND books_flow_renderer_tests)
+
+# The shortcuts in the per-pixel paths against their plain definitions.
+add_executable(books_pixel_paths_tests tests/pixel_paths_test.cpp)
+target_include_directories(books_pixel_paths_tests PRIVATE reader)
+target_link_libraries(books_pixel_paths_tests PRIVATE books_q2_framebuffer)
+target_compile_options(books_pixel_paths_tests PRIVATE -UNDEBUG)
+add_test(NAME books_pixel_paths_match_definitions COMMAND books_pixel_paths_tests)
 
 # Optional fonts: host fixture exercises the same streaming ZIP installer as Q2.
 if(NOT CMAKE_CROSSCOMPILING)

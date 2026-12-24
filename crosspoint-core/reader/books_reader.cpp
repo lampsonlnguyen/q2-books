@@ -3146,6 +3146,20 @@ class Reader {
         }
     return x1>=0;
   }
+  // FNV-1a over the book area: the canvas and the coverage shown on the LCD.
+  uint64_t shownPageHash() {
+    render();
+    std::vector<uint8_t> levels(HalDisplay::PIXELS);
+    (void)display_.currentAlpha(levels.data());
+    const uint8_t* pixels=display_.getFrameBuffer();
+    uint64_t hash=14695981039346656037ull;
+    const auto mix=[&](uint8_t byte){hash=(hash^byte)*1099511628211ull;};
+    for(int y=TOP;y<BOTTOM;++y) {
+      for(int x=0;x<HalDisplay::DISPLAY_WIDTH_BYTES;++x)mix(pixels[y*HalDisplay::DISPLAY_WIDTH_BYTES+x]);
+      for(int x=0;x<HalDisplay::DISPLAY_WIDTH;++x)mix(levels[static_cast<size_t>(y)*HalDisplay::DISPLAY_WIDTH+x]);
+    }
+    return hash;
+  }
   bool lastRenderSucceeded() const { return lastRenderOk_; }
   bool pageHasVisibleInk() const {
     const uint8_t* pixels=display_.getFrameBuffer();
@@ -5826,16 +5840,29 @@ int runCardApp(const std::string& bookDir) {
       if(!reader && shelf && !shelf->animating() && !shelf->jumpOpen() &&
          !shelf->libraryInputBusy() && (featured || indexCursor<books.size()) && now>=nextShelfIndexTick) {
         if(seriesScan)while(indexCursor<books.size() && shelf->seriesIndexed(indexCursor))++indexCursor;
-        if(featured || indexCursor<books.size()) {
+        // Books indexed in an earlier session only have their caches checked:
+        // take as many of those as fit in a few ms, so an indexed library is
+        // done in seconds and the card and CPU can then rest. The first book
+        // that needs work ends the slice and keeps the slower pace.
+        const auto sliceEnd=now+std::chrono::milliseconds(8);
+        bool indexed=false,repaint=false;
+        while(featured || indexCursor<books.size()) {
           const size_t index=featured?*featured:indexCursor++;
+          if(!featured && seriesScan && shelf->seriesIndexed(index))continue;
           if(!seriesScan)shelf->markArtworkChecked(index);
           books::ShelfBookInfo info;
           const auto result=books::indexShelfBook(books[index].path,&info,!seriesScan);
-          const bool seriesAdded=shelf->cacheSeries(index,info);
-          if(result.updated)shelf->onIndexedBook(index);
-          if(seriesAdded || (result.updated && !seriesScan))shelf->present();
+          repaint=shelf->cacheSeries(index,info) || repaint;
+          if(result.updated) {
+            shelf->onIndexedBook(index);
+            indexed=true;
+            repaint=repaint || !seriesScan;
+          }
+          if(featured || indexed || ReaderClock::now()>=sliceEnd)break;
         }
-        nextShelfIndexTick=ReaderClock::now()+std::chrono::milliseconds(seriesScan?100:800);
+        if(repaint)shelf->present();
+        const bool quick=!featured && !indexed && ReaderClock::now()<sliceEnd+std::chrono::milliseconds(8);
+        nextShelfIndexTick=ReaderClock::now()+std::chrono::milliseconds(seriesScan || quick?100:800);
       }
       if(reader && reader->searchOpen() && reader->searchRunning()) {
         reader->searchTick(&input);
@@ -6428,8 +6455,15 @@ int runCardApp(const std::string& bookDir) {
       break;
     }
     if(shelf->flowTouchEvent(event) || shelf->gridTouchEvent(event))continue;
-    if(action==books::LogicalAction::Previous && shelf->change(-1))shelf->present();
-    if(action==books::LogicalAction::Next && shelf->change(1))shelf->present();
+    if(action==books::LogicalAction::Previous || action==books::LogicalAction::Next) {
+      // Take a fast spin's queued ticks together and paint where it ends: a
+      // paint per tick fell behind the wheel.
+      bool changed=false;
+      for(int steps=1+pendingRepeat;steps>0;--steps)
+        changed=shelf->change(action==books::LogicalAction::Next?1:-1) || changed;
+      pendingRepeat=0;
+      if(changed)shelf->present();
+    }
     bool activate=action==books::LogicalAction::Confirm;
     if(event.kind==books::PhysicalKind::TouchUp)activate=shelf->tap(event.x,event.y);
     if(!activate) {if(event.kind==books::PhysicalKind::TouchUp && (shelf->animating() || shelf->gridActive()))shelf->present();continue;}
@@ -7276,6 +7310,26 @@ int main(int argc,char** argv) {
         p.block.marginRight,p.block.textIndent,
         p.block.pageBreakBefore,p.block.pageBreakAfter,content.c_str());
     }
+    return 0;
+  }
+  if((argc==3 || argc==4) && std::strcmp(argv[1],"--page-hash")==0) {
+    // Fingerprint every page as shown (1-bit canvas and smooth coverage), for
+    // comparing two builds pixel for pixel. An optional page limit follows.
+    Reader reader(argv[2]);
+    if(!reader.open())return 3;
+    const size_t limit=argc==4?static_cast<size_t>(std::strtoul(argv[3],nullptr,10)):65536;
+    size_t pages=0;
+    uint64_t all=14695981039346656037ull;
+    for(;;) {
+      const uint64_t hash=reader.shownPageHash();
+      std::printf("page %zu %016llx\n",pages,static_cast<unsigned long long>(hash));
+      all=(all^hash)*1099511628211ull;
+      if(++pages>=limit)break;
+      bool moved=reader.move(1);
+      while(!moved && reader.isBuilding()) {(void)reader.buildNextPages(4);moved=reader.move(1);}
+      if(!moved)break;
+    }
+    std::printf("Books page hash: %zu pages %016llx\n",pages,static_cast<unsigned long long>(all));
     return 0;
   }
   if(argc==4 && std::strcmp(argv[1],"--card-info-preview")==0) {

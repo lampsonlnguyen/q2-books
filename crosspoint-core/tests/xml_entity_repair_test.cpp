@@ -67,6 +67,15 @@ int main() {
   for (char c : sample) bytes.emplace_back(1, c);
   expectEq(repairChunks(bytes), whole, "one byte per read");
 
+  // Characters XML forbids are dropped, raw or as references.
+  expectEq(repairOnce("a\x01" "b\x1F\tc\n"), "ab\tc\n", "raw control characters");
+  expectEq(repairOnce("a&#x1F;b&#0;c&#1114112;d&#xD800;e&#9;"), "abcde&#9;", "forbidden references");
+  expectEq(repairOnce("&#99999999999999999999;x&#x10FFFF;"), "x&#x10FFFF;", "reference overflow");
+  // UTF-16 text has such bytes in ordinary letters: it passes through whole.
+  const std::string wide("\xFF\xFE<\0\x1F\x04&\0", 8);
+  expectEq(repairOnce(wide), wide, "utf-16");
+  expectEq(repairChunks({wide.substr(0, 4), wide.substr(4)}), wide, "utf-16 over reads");
+
   // Unfinished reference at the end of the book is flushed as text.
   expectEq(repairChunks({"a &nbs"}), "a &amp;nbs", "unterminated at end");
   expectEq(repairChunks({"x &nb", "sp;"}), "x \xC2\xA0", "reference split over reads");

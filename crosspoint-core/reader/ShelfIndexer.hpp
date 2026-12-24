@@ -51,10 +51,8 @@ inline ShelfIndexResult indexShelfBook(const std::string& bookPath,ShelfBookInfo
   if(requested && infoReady)*requested=info;
   ShelfDetails existing{};
   const bool metadataReady=loadShelfDetails(bookPath,existing);
-  ShelfCover cachedCover{};
-  const bool coverReady=indexArtwork && loadShelfCover(bookPath,cachedCover);
-  FlowCover cachedFlow;
-  const bool flowReady=indexArtwork && loadFlowCover(bookPath,cachedFlow);
+  const bool coverReady=indexArtwork && shelfCoverCurrent(bookPath);
+  const bool flowReady=indexArtwork && flowCoverCurrent(bookPath);
   result.flowCover=flowReady;
   result.metadata=metadataReady;
   result.cover=coverReady;

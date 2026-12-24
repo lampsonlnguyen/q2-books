@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cmath>
+#include <cstring>
 
 namespace books {
 class Q2Display {
@@ -43,12 +44,42 @@ public:
     // (1 = ink), from the coverage layer where it still applies.
     static void computeAlpha(const uint8_t* ink,const uint8_t* alpha,const uint8_t* expect,
                              uint8_t* out) {
+        std::size_t i=0;
+        for(int y=0;y<Height;y++) {
+            const uint8_t* row=ink+std::size_t(y)*RowBytes;
+            for(int x=0;x<Width;x+=8) {
+                unsigned bits=*row++;
+                const int n=Width-x<8?Width-x:8;
+                for(int b=0;b<n;b++,i++,bits<<=1) {
+                    const bool now=bits&0x80u;
+                    out[i]=expect[i]==(now?kExpectInk:kExpectPaper)?alpha[i]:static_cast<uint8_t>(now?255:0);
+                }
+            }
+        }
+    }
+    // The coverage layer of a finished book page (canvas bit 1 = paper) from
+    // its two grey planes. Most of a page is blank: those bytes are filled
+    // without looking at their pixels.
+    static void pageCoverage(const uint8_t* bwPage,const uint8_t* lsb,const uint8_t* msb,
+                             uint8_t* alpha,uint8_t* expect) {
+        std::size_t i=0;
         for(int y=0;y<Height;y++)
-            for(int x=0;x<Width;x++){
-                const std::size_t i=std::size_t(y)*Width+unsigned(x);
-                const unsigned now=bitAt(ink,x,y);
-                const uint8_t e=expect[i];
-                out[i]=(e!=kExpectNone && now==(e==kExpectInk?1u:0u))?alpha[i]:static_cast<uint8_t>(now*255u);
+            for(std::size_t b=0;b<RowBytes;b++) {
+                const std::size_t at=std::size_t(y)*RowBytes+b;
+                const int left=Width-static_cast<int>(b)*8,n=left<8?left:8;
+                unsigned ink=~unsigned(bwPage[at])&0xffu;
+                if(!ink) {
+                    std::memset(alpha+i,0,std::size_t(n));
+                    std::memset(expect+i,kExpectPaper,std::size_t(n));
+                    i+=std::size_t(n);
+                    continue;
+                }
+                unsigned l=lsb[at],m=msb[at];
+                for(int bit=0;bit<n;bit++,i++,ink<<=1,l<<=1,m<<=1) {
+                    const unsigned on=(ink>>7)&1u;
+                    alpha[i]=planeAlpha(on,(l>>7)&1u,(m>>7)&1u);
+                    expect[i]=on?kExpectInk:kExpectPaper;
+                }
             }
     }
     // Coverage is linear; an LCD shows sRGB. Blending straight in sRGB makes
@@ -75,6 +106,22 @@ public:
         return 0xff000000u|mix(paper,ink,16)|mix(paper,ink,8)|mix(paper,ink,0);
     }
     static constexpr uint32_t kDefaultLightInk=0x16263a;
+    // Every pixel in one pair of colours. A frame is mostly paper, so four
+    // pixels without ink are filled together.
+    static void paintBase(const uint8_t* bw,uint32_t* frame,uint32_t ink,uint32_t paper,const uint8_t* alpha) {
+        const uint32_t blank=0xff000000u|paper;
+        if(!alpha) {
+            for(int y=0;y<Height;y++)
+                for(int x=0;x<Width;x++)*frame++=blend(paper,ink,bitAt(bw,x,y)*255u);
+            return;
+        }
+        static_assert(Width*Height%4==0,"paintBase steps four pixels");
+        for(std::size_t i=0;i<std::size_t(Width)*Height;i+=4) {
+            uint32_t four;
+            std::memcpy(&four,alpha+i,4);
+            for(int k=0;k<4;k++)frame[i+k]=four?blend(paper,ink,alpha[i+k]):blank;
+        }
+    }
 
     // frame[i] is a 32-bit ARGB framebuffer; the caller owns it.
     // bw is CrossPoint's row-major 1-bit black/white image, MSB first.
@@ -99,12 +146,7 @@ public:
         };
         const uint32_t paper=0xff000000u|(background[0]<<16)|(background[1]<<8)|background[2];
         const uint32_t ink=0xff000000u|(foreground[0]<<16)|(foreground[1]<<8)|foreground[2];
-        for(int y=0;y<Height;y++){
-            for(int x=0;x<Width;x++){
-                const std::size_t i=std::size_t(y)*Width+unsigned(x);
-                frame[i]=blend(paper,ink,alpha?alpha[i]:bitAt(bw,x,y)*255u);
-            }
-        }
+        paintBase(bw,frame,ink,paper,alpha);
         return true;
     }
     // Q2 Pod theme colours over the same 1-bit image (1 = ink): the base
@@ -132,9 +174,7 @@ public:
                               uint32_t baseInk,uint32_t basePaper,const Zone* zones,std::size_t count,
                               const uint8_t* alpha=nullptr) {
         if(!bw||!frame||bytes<RowBytes*Height||pixels<Width*Height)return false;
-        for(int y=0;y<Height;y++)
-            for(int x=0;x<Width;x++)
-                frame[std::size_t(y)*Width+unsigned(x)]=blend(basePaper,baseInk,level(bw,alpha,x,y));
+        paintBase(bw,frame,baseInk,basePaper,alpha);
         for(std::size_t i=0;zones&&i<count;i++)paintZone(bw,frame,zones[i],alpha);
         return true;
     }

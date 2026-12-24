@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstddef>
 #include <cstring>
 #include <memory>
 
@@ -259,6 +260,7 @@ void SdCardFont::freeStyleAll(PerStyle& s) {
 
 void SdCardFont::releaseResidentCaches() {
   clearOverflow();
+  overflow_.reset();
   clearPersistentCache();
   for (uint8_t i = 0; i < MAX_STYLES; i++) {
     if (!hasStyle(i)) continue;
@@ -273,6 +275,7 @@ void SdCardFont::releaseResidentCaches() {
 
 void SdCardFont::freeAll() {
   clearOverflow();
+  overflow_.reset();
   clearPersistentCache();
   for (uint8_t i = 0; i < styleCount_; i++) {
     freeStyleAll(styles_[i]);
@@ -290,6 +293,7 @@ void SdCardFont::clearOverflow() {
     overflow_[i].bitmap = nullptr;
     overflow_[i].codepoint = 0;
   }
+  overflowSlots_.clear();
   overflowCount_ = 0;
   overflowNext_ = 0;
 }
@@ -2048,15 +2052,21 @@ const EpdGlyph* SdCardFont::onGlyphMiss(void* ctx, uint32_t codepoint) {
   if (!s.fullIntervals && !s.bmpIntervals) return nullptr;
 
   // Check overflow cache first (matching both codepoint and style)
-  for (uint32_t i = 0; i < self->overflowCount_; i++) {
-    if (self->overflow_[i].codepoint == codepoint && self->overflow_[i].styleIdx == styleIdx) {
-      return &self->overflow_[i].glyph;
-    }
-  }
+  const uint32_t key = overflowKey(styleIdx, codepoint);
+  const auto cached = self->overflowSlots_.find(key);
+  if (cached != self->overflowSlots_.end()) return &self->overflow_[cached->second].glyph;
 
   // Look up global glyph index via full intervals
   int32_t globalIdx = self->findGlobalGlyphIndex(s, codepoint);
   if (globalIdx < 0) return nullptr;
+
+  if (!self->overflow_) {
+    self->overflow_.reset(new (std::nothrow) OverflowEntry[OVERFLOW_CAPACITY]);
+    if (!self->overflow_) {
+      LOG_ERR("SDCF", "Overflow: failed to allocate the glyph cache");
+      return nullptr;
+    }
+  }
 
   // Pick overflow slot (ring buffer). Read into temporaries first so the
   // existing slot stays valid if SD I/O fails. Bookkeeping (count/next)
@@ -2107,6 +2117,7 @@ const EpdGlyph* SdCardFont::onGlyphMiss(void* ctx, uint32_t codepoint) {
 
   // All reads succeeded — commit to slot and advance ring buffer
   if (wasAtCapacity) {
+    self->overflowSlots_.erase(overflowKey(self->overflow_[slot].styleIdx, self->overflow_[slot].codepoint));
     psramDeleteArray(self->overflow_[slot].bitmap);
   } else {
     self->overflowCount_++;
@@ -2116,6 +2127,7 @@ const EpdGlyph* SdCardFont::onGlyphMiss(void* ctx, uint32_t codepoint) {
   self->overflow_[slot].bitmap = tempBitmap;
   self->overflow_[slot].codepoint = codepoint;
   self->overflow_[slot].styleIdx = styleIdx;
+  self->overflowSlots_[key] = static_cast<uint16_t>(slot);
 
   LOG_DBG("SDCF", "Overflow: loaded U+%04X style %u on demand (slot %u/%u)", codepoint, styleIdx, slot,
           OVERFLOW_CAPACITY);
@@ -2124,19 +2136,15 @@ const EpdGlyph* SdCardFont::onGlyphMiss(void* ctx, uint32_t codepoint) {
 }
 
 bool SdCardFont::isOverflowGlyph(const EpdGlyph* glyph) const {
-  for (uint32_t i = 0; i < overflowCount_; i++) {
-    if (&overflow_[i].glyph == glyph) return true;
-  }
-  return false;
+  // The glyph is each entry's first member: one range check instead of a scan per drawn glyph.
+  static_assert(offsetof(OverflowEntry, glyph) == 0, "isOverflowGlyph compares entry addresses");
+  const auto at = reinterpret_cast<uintptr_t>(glyph);
+  const auto begin = reinterpret_cast<uintptr_t>(overflow_.get());
+  return overflow_ && at >= begin && at < begin + overflowCount_ * sizeof(OverflowEntry);
 }
 
 const uint8_t* SdCardFont::getOverflowBitmap(const EpdGlyph* glyph) const {
-  for (uint32_t i = 0; i < overflowCount_; i++) {
-    if (&overflow_[i].glyph == glyph) {
-      return overflow_[i].bitmap;
-    }
-  }
-  return nullptr;
+  return isOverflowGlyph(glyph) ? reinterpret_cast<const OverflowEntry*>(glyph)->bitmap : nullptr;
 }
 
 SdCardFont* SdCardFont::fromMissCtx(void* ctx) { return static_cast<OverflowContext*>(ctx)->self; }

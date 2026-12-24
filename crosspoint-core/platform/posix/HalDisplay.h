@@ -2,6 +2,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 // Linux/Q2 CrossPoint renderer HAL. A 375x320 1-bpp logical canvas is
 // presented through Q2PagePresenter; *no* e-ink or ESP32 hardware API.
@@ -65,7 +66,7 @@ class HalDisplay {
   // Paper again, smooth text's edges and all.
   void clearRect(int x,int y,int w,int h) const;
   void restoreCoverage(const uint8_t* alpha,const uint8_t* expect) const;
-  void clearCoverage() const {if(expect_)for(uint32_t i=0;i<PIXELS;++i)expect_[i]=0;}
+  void clearCoverage() const {if(expect_)std::memset(expect_.get(),0,PIXELS);}
   // Ink share 0..255 per pixel as it would be shown now.
   bool currentAlpha(uint8_t* out) const;
   void displayGrayBuffer(bool=false) {}
@@ -103,7 +104,7 @@ class HalDisplay {
   std::unique_ptr<uint8_t[]> inkRaster_;
   std::unique_ptr<uint8_t[]> grayLsb_,grayMsb_,alpha_,expect_,shown_;
   void copyPlane(uint8_t* dest,const uint8_t* src) const {
-    if(dest&&src) for(uint32_t i=0;i<BUFFER_SIZE;++i)dest[i]=src[i];
+    if(dest&&src)std::memcpy(dest,src,BUFFER_SIZE);
   }
   bool inverted_=false;
   bool loaned_=false;

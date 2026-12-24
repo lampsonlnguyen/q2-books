@@ -104,7 +104,7 @@ const EpdFontData* fontDataFor(const std::map<int, EpdFontFamily>& fonts, const 
 // so the SD advance table must be warmed with the presentation forms as well as
 // the logical codepoints — otherwise every RTL word measurement misses the fast
 // path and falls through to onGlyphMiss(), which opens the .cpfont and reads
-// glyph metadata + bitmap into the 8-slot overflow ring, once per glyph.
+// glyph metadata + bitmap into the overflow cache, once per glyph.
 // Tokens without RTL lead bytes (0xD6-0xDB) are skipped with a byte scan, so
 // pure-LTR text pays almost nothing.
 void appendShapedRtlTokens(const char* text, std::string& shapedOut) {
@@ -345,6 +345,14 @@ int GfxRenderer::resolveTextFontId(const int fontId, const char* text, const Epd
   if(primaryIt==fontMap.end())return fontId;
   const EpdFontFamily& primary=primaryIt->second;
 
+  // Most words are wholly in the primary font: leave before trying each of the
+  // installed script fonts.
+  bool missing=false;
+  const char* scan=text;
+  while(const uint32_t cp=utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&scan)))
+    if(cp>=0x80 && !primary.hasCodepoint(cp,style)) {missing=true;break;}
+  if(!missing)return fontId;
+
   // Select the font covering the most missing codepoints, without treating
   // one available glyph as sufficient. No allocation: bounded list of script
   // fonts and a single pass over each (usually short) word.
@@ -398,27 +406,9 @@ void GfxRenderer::prewarmFallbackText(const int fontId, const TextGetter getter,
     const auto* w = static_cast<const WrapCtx*>(wc);
     return i < w->count ? w->getter(w->ctx, i) : "\xe2\x80\xa6";
   };
-  // loadKernLig=false: see ensureSdGlyphsResident below.
+  // loadKernLig=false: redirected titles and file names have no useful kern pairs.
   sdIt->second->prewarm(withEllipsis, &wrap, textCount + 1, styleMask, /*metadataOnly=*/false,
                         /*loadKernLig=*/false);
-}
-
-void GfxRenderer::ensureSdGlyphsResident(const int fontId, const char* text, const EpdFontFamily::Style style,
-                                         const bool metadataOnly) const {
-  const auto sdIt = sdCardFonts_.find(fontId);
-  if (sdIt == sdCardFonts_.end()) {
-    return;
-  }
-  // SUP/SUB bits don't select a distinct .cpfont style bitstream — mask to the
-  // base style. resolveStyleMask() inside prewarm folds absent styles.
-  // loadKernLig=false: redirected fallback strings (non-Latin titles,
-  // filenames) have no useful kern pairs, and the ~3KB class-table load plus
-  // per-rebuild mini-matrix build cost heap and SD time exactly where these
-  // strings live (heap-tight UI screens). The reader's PrewarmScope path keeps
-  // kern; a kern-wanting request that subset-hits a kern-free mini tops the
-  // matrix up in prewarmStyle without re-reading glyphs.
-  const uint8_t styleMask = static_cast<uint8_t>(1u << (static_cast<uint8_t>(style) & 0x03));
-  sdIt->second->prewarm(text, styleMask, metadataOnly, /*loadKernLig=*/false);
 }
 
 // Translate logical (x,y) coordinates to physical panel coordinates based on current orientation
@@ -741,13 +731,6 @@ int GfxRenderer::getTextWidth(const int fontId, const char* text, const EpdFontF
   std::string visual;
   const char* renderedText = resolveVisualText(text, visual, baseDir, fontMap, resolvedFontId, style).text;
 
-  // Redirected to the SD fallback: batch-load the string's glyphs so the
-  // per-codepoint measurement loop below doesn't fault them in one SD read
-  // at a time (#2725).
-  if (resolvedFontId != fontId) {
-    ensureSdGlyphsResident(resolvedFontId, renderedText, style, true);
-  }
-
   int w = 0, h = 0;
   fontIt->second.getTextDimensions(renderedText, &w, &h, style);
   return w;
@@ -809,12 +792,6 @@ void GfxRenderer::drawVisualText(const int fontId, const int resolvedFontId, con
   if (fontCacheManager_ && fontCacheManager_->isScanning()) {
     fontCacheManager_->recordText(renderedText, resolvedFontId, style);
     return;
-  }
-
-  // Redirected to the SD fallback: batch-load the string's glyphs so the draw
-  // loop below doesn't fault them in one SD read at a time (#2725).
-  if (resolvedFontId != fontId) {
-    ensureSdGlyphsResident(resolvedFontId, renderedText, style, false);
   }
 
   const auto fontIt = fontMap.find(resolvedFontId);
@@ -2538,12 +2515,6 @@ void GfxRenderer::drawTextRotated90CW(const int fontId, const int x, const int y
   const VisualText visualText =
       scan.complexScript ? resolveComplexText(text, visual, font.getData(style)) : VisualText{text, false};
   text = visualText.text;
-  // Redirected to the SD fallback: batch-load the string's glyphs so the draw
-  // loop below doesn't fault them in one SD read at a time (#2725).
-  if (resolvedFontId != fontId) {
-    ensureSdGlyphsResident(resolvedFontId, text, style, false);
-  }
-
   int lastBaseY = y;
   int lastBaseLeft = 0;
   int lastBaseWidth = 0;

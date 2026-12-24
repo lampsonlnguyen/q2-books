@@ -23,15 +23,7 @@ HalDisplay::~HalDisplay() = default;
 void HalDisplay::begin(bool) { if (!raster_) return; }
 void HalDisplay::setGrayPage(const uint8_t* bwPage) const {
   if(!bwPage||!grayLsb_||!grayMsb_||!alpha_||!expect_)return;
-  using books::Q2Display;
-  for(int y=0;y<DISPLAY_HEIGHT;++y)
-    for(int x=0;x<DISPLAY_WIDTH;++x) {
-      const unsigned ink=1u-Q2Display::bitAt(bwPage,x,y);  // CrossPoint: 1 = paper
-      const size_t i=size_t(y)*DISPLAY_WIDTH+unsigned(x);
-      alpha_[i]=Q2Display::planeAlpha(ink,Q2Display::bitAt(grayLsb_.get(),x,y),
-                                       Q2Display::bitAt(grayMsb_.get(),x,y));
-      expect_[i]=ink?Q2Display::kExpectInk:Q2Display::kExpectPaper;
-    }
+  books::Q2Display::pageCoverage(bwPage,grayLsb_.get(),grayMsb_.get(),alpha_.get(),expect_.get());
 }
 void HalDisplay::drawCoverage(int x0,int y0,int w,int h,const uint8_t* cov,int stride) const {
   if(!cov||!raster_||!alpha_||!expect_||loaned_)return;

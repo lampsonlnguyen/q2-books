@@ -5,6 +5,9 @@
 //   &amp; &lt; &gt; &quot; &apos; and numeric references pass through,
 //   a known HTML name (lookupHtmlEntity) becomes its UTF-8 text,
 //   any other "&name;" and a bare "&" become "&amp;" so the text is shown.
+// Control characters XML forbids, as raw bytes or numeric references, have no
+// text to show and are dropped (one is enough to fail a chapter). UTF-16 input,
+// told by its first two bytes, passes through as it is.
 // Tags are not touched; unclosed or mismatched tags remain a parse error.
 // Bytes that could be the start of an entity split across two reads are kept
 // until the next call (or flushed when `last` is true).
@@ -26,13 +29,17 @@ class XmlEntityRepair {
   // Repairs in[0..len) (after any carried-over bytes) into out. out must hold
   // maxOutput(len) bytes. Returns the number of bytes written.
   size_t process(const char* in, size_t len, bool last, char* out) {
+    if (encoding_ != Encoding::Bytes && detectWide(in, len)) {
+      std::memcpy(out, in, len);
+      return len;
+    }
     const size_t total = pendingLen_ + len;
     size_t o = 0;
     size_t i = 0;
     while (i < total) {
       const char c = at(in, len, i);
       if (c != '&') {
-        out[o++] = c;
+        if (!isForbiddenControl(static_cast<unsigned char>(c))) out[o++] = c;
         ++i;
         continue;
       }
@@ -65,6 +72,21 @@ class XmlEntityRepair {
   }
 
  private:
+  enum class Encoding : unsigned char { Unknown, Bytes, Wide };
+
+  static bool isForbiddenControl(unsigned long c) { return c < 0x20 && c != '\t' && c != '\n' && c != '\r'; }
+
+  // UTF-16 starts with a byte order mark, or with '<' and its zero byte.
+  bool detectWide(const char* in, size_t len) {
+    if (encoding_ == Encoding::Unknown && len > 0) {
+      const auto a = static_cast<unsigned char>(in[0]);
+      const auto b = len > 1 ? static_cast<unsigned char>(in[1]) : 1u;
+      const bool wide = (a == 0xFF && b == 0xFE) || (a == 0xFE && b == 0xFF) || a == 0 || b == 0;
+      encoding_ = wide ? Encoding::Wide : Encoding::Bytes;
+    }
+    return encoding_ == Encoding::Wide;
+  }
+
   static bool isNameByte(char c, bool first) {
     if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')) return true;
     if (c == '_' || c == '-' || c == '.' || c == ':') return true;
@@ -93,6 +115,15 @@ class XmlEntityRepair {
         const char d = name[k];
         const bool ok = (d >= '0' && d <= '9') || (hex && ((d >= 'a' && d <= 'f') || (d >= 'A' && d <= 'F')));
         if (!ok) return false;
+      }
+      unsigned long value = 0;
+      for (size_t k = start; k < n && value <= 0x10FFFF; ++k) {
+        const char d = name[k];
+        value = value * (hex ? 16 : 10) + static_cast<unsigned long>(d <= '9' ? d - '0' : (d | 32) - 'a' + 10);
+      }
+      if (isForbiddenControl(value) || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF) || value == 0xFFFE ||
+          value == 0xFFFF) {
+        return true;  // no such character: nothing to write
       }
       out[o++] = '&';
       std::memcpy(out + o, name, n);
@@ -126,6 +157,7 @@ class XmlEntityRepair {
     pendingLen_ = n;
   }
 
+  Encoding encoding_ = Encoding::Unknown;
   char pending_[kMaxName + 2] = {};
   size_t pendingLen_ = 0;
 };

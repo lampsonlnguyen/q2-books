@@ -72,6 +72,11 @@ inline bool saveShelfCover(const std::string& book,const ShelfCover& cover) {
   std::remove(tmp.c_str());
   return false;
 }
+// Whether loadShelfCover would succeed, from the header and the file's length.
+inline bool shelfCoverCurrent(const std::string& book) {
+  return shelfCacheCurrent(book,shelfCoverFile(book),"BOOKS-COVER1",
+      [](FILE*,uint64_t left){return left>=std::tuple_size<decltype(ShelfCover::ink)>::value;});
+}
 inline bool loadShelfCover(const std::string& book,ShelfCover& cover) {
   struct stat st{};
   if(::stat(book.c_str(),&st)!=0||!S_ISREG(st.st_mode))return false;

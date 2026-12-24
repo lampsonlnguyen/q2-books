@@ -83,6 +83,8 @@ OPDS catalogs and book downloads use HTTPS with certificate verification and a b
 
 - Reuse CrossPoint streaming ZIP/XML and disk-backed metadata/page caches; bound decoded images, text buffers, search results and glyph caches.
 - Keep only selected/needed fonts and bounded artwork caches resident; use idle indexing/prefetch and repaint on changes, not continuously.
+- Page glyphs come from a bounded cache per font in use (`SdCardFont::OVERFLOW_CAPACITY`, 1,024 glyphs), filled one glyph at a time from the card. CrossPoint's own page prewarm is not used: it swaps the font data smooth text is keyed on, and adds kerning the layout did not measure.
+- `books-reader --page-hash BOOK [PAGES]` prints a fingerprint of every page as shown. Compare two builds with it before and after a rendering change.
 - Avoid full-library reparsing, persistent duplicate metadata, unbounded collections and unnecessary SD writes.
 - Profile with `.books/profile-session` marker and inspect `.books/startup.log` after clean exit for elapsed time, CPU, peak RSS, block I/O and context switches. Block counts are not SD bytes. Measure battery separately and compare matched brightness/audio settings.
 

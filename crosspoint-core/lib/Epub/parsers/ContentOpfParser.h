@@ -6,6 +6,7 @@
 #include <optional>
 #include <vector>
 
+#include "Epub/XmlEntityFeed.h"
 #include "Epub.h"
 #include "expat.h"
 
@@ -31,6 +32,7 @@ class ContentOpfParser final : public Print {
   const std::string cachePath;
   const std::string baseContentPath;
   size_t remainingSize;
+  XmlEntityFeed feed;
   XML_Parser parser = nullptr;
   ParserState state = START;
   BookMetadataCache* cache;

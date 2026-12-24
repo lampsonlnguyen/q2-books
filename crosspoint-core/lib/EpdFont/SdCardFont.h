@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "ComplexShaper.h"
@@ -300,15 +301,24 @@ class SdCardFont {
   };
   OverflowContext overflowCtx_[MAX_STYLES] = {};
 
-  // Shared on-demand overflow buffer (ring buffer of glyphs loaded via glyphMissHandler)
-  static constexpr uint32_t OVERFLOW_CAPACITY = 8;
+  // Glyphs loaded on demand via glyphMissHandler, all styles together, oldest replaced first.
+  // Upstream keeps 8 for the ESP32 and batch-loads each page; the Q2 reader draws from this
+  // cache alone, so it holds several pages of any script: Latin settles at about 100 glyphs a
+  // style, a CJK page uses about 250. The slots (about 32 KB) are allocated on a font's first
+  // miss, so installed script fonts a book does not use cost nothing. A returned glyph stays
+  // valid until OVERFLOW_CAPACITY further misses or clearCache().
+  static constexpr uint32_t OVERFLOW_CAPACITY = 1024;
   struct OverflowEntry {
     EpdGlyph glyph;
     uint8_t* bitmap = nullptr;
     uint32_t codepoint = 0;
     uint8_t styleIdx = 0;
   };
-  OverflowEntry overflow_[OVERFLOW_CAPACITY] = {};
+  std::unique_ptr<OverflowEntry[]> overflow_;
+  std::unordered_map<uint32_t, uint16_t> overflowSlots_;  // style and codepoint -> slot
+  static uint32_t overflowKey(uint8_t styleIdx, uint32_t codepoint) {
+    return (static_cast<uint32_t>(styleIdx) << 24) | codepoint;  // codepoints are below 2^21
+  }
   uint32_t overflowCount_ = 0;
   uint32_t overflowNext_ = 0;
 
@@ -322,7 +332,9 @@ class SdCardFont {
   // Bounded to ADVANCE_CACHE_LIMIT entries; persists across layout passes
   // (across calls to clearCache()) so repeated indexing of the same font
   // amortizes SD reads. Cleared only on font unload or clearPersistentCache().
-  static constexpr uint32_t ADVANCE_CACHE_LIMIT = 768;
+  // 32 KB at most per style: a full table sent every other CJK character of a long book back
+  // to the card (upstream's ESP32 limit is 768).
+  static constexpr uint32_t ADVANCE_CACHE_LIMIT = 4096;
   AdvanceEntry* advanceTable_[MAX_STYLES] = {};
   uint32_t advanceTableSize_[MAX_STYLES] = {};
   // Allocated entries. Merges fill spare capacity in place, and growth doubles it,

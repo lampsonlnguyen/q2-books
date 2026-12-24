@@ -13,12 +13,14 @@ bool Q2Framebuffer::rotateARGB(const uint32_t* src, size_t pixels,
   if (!src || !dst || pixels < LogicalWidth * LogicalHeight ||
       stride < PanelWidth * sizeof(uint32_t) ||
       bytes < (PanelHeight - 1) * stride + PanelWidth * sizeof(uint32_t)) return false;
-  for (unsigned ly = 0; ly < LogicalHeight; ++ly) {
-    const unsigned px = PanelWidth - 1 - ly;
-    for (unsigned lx = 0; lx < LogicalWidth; ++lx) {
-      const uint32_t pixel = src[ly * LogicalWidth + lx];
-      std::memcpy(dst + lx * stride + px * sizeof(pixel), &pixel, sizeof(pixel));
-    }
+  // One panel row at a time, left to right: the framebuffer gets sequential
+  // writes instead of one pixel per row, and each cached source line serves
+  // eight panel rows.
+  for (unsigned lx = 0; lx < LogicalWidth; ++lx) {
+    uint8_t* out = dst + lx * stride;
+    const uint32_t* in = src + static_cast<size_t>(LogicalHeight - 1) * LogicalWidth + lx;
+    for (unsigned px = 0; px < PanelWidth; ++px, in -= LogicalWidth, out += sizeof(uint32_t))
+      std::memcpy(out, in, sizeof(uint32_t));
   }
   return true;
 }

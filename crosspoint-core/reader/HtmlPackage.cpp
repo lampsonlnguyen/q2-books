@@ -561,6 +561,15 @@ struct Html {
   }
 };
 
+// Whether the document could pull in a local image: "img" anywhere, or bytes
+// that are not plain text (UTF-16), which are not searched.
+bool mayHaveImages(std::string_view html) {
+  if(html.find('\0')!=html.npos)return true;
+  for(size_t at=0;(at=html.find_first_of("mM",at))!=html.npos;++at)
+    if(at>0 && at+1<html.size() && (html[at-1]|32)=='i' && (html[at+1]|32)=='g')return true;
+  return false;
+}
+
 uint64_t hash(std::string_view bytes) {
   uint64_t value=14695981039346656037ull;
   for(unsigned char byte:bytes) {value^=byte;value*=1099511628211ull;}
@@ -575,6 +584,13 @@ std::string packageHtmlBook(const std::string& source,const std::string& cacheDi
   const auto slash=source.find_last_of('/');
   const auto base=slash==source.npos?".":slash==0?"/":source.substr(0,slash);
   const auto filename=std::string_view(source).substr(slash==source.npos?0:slash+1);
+  // Without images the source bytes alone decide the package, so a book opened
+  // before needs no conversion. Raise sourceVersion when the conversion changes.
+  constexpr int sourceVersion=1;
+  const std::string known=mayHaveImages(raw)?std::string():cacheDir+"/html-s"+std::to_string(sourceVersion)+"-"+
+      std::to_string(hash(source))+"-"+std::to_string(hash(raw))+".epub";
+  struct stat cached{};
+  if(!known.empty() && ::lstat(known.c_str(),&cached)==0 && S_ISREG(cached.st_mode) && cached.st_size>0)return known;
   File directory(::open(base.c_str(),O_RDONLY|O_DIRECTORY|O_CLOEXEC));
   Html html(directory.fd);
   if(!html.parse(cleanDocument(raw))) {error="HTML exceeded conversion limits";return {};}
@@ -582,9 +598,9 @@ std::string packageHtmlBook(const std::string& source,const std::string& cacheDi
   if(html.title.empty())html.title=cleanDocument(filename.substr(0,filename.rfind('.')));
   const auto payload=html.package();
   if(payload.empty()) {error="HTML exceeded package limits";return {};}
-  // The bundle identity includes the accepted local image bytes.
-  const auto path=cacheDir+"/html-v1-"+std::to_string(hash(source))+"-"+std::to_string(hash(payload))+".epub";
-  struct stat cached{};
+  // With images the bundle identity includes the accepted local image bytes.
+  const auto path=!known.empty()?known:
+      cacheDir+"/html-v1-"+std::to_string(hash(source))+"-"+std::to_string(hash(payload))+".epub";
   if(::lstat(path.c_str(),&cached)==0 && S_ISREG(cached.st_mode) &&
      static_cast<uint64_t>(cached.st_size)==payload.size())return path;
   ::mkdir(cacheDir.c_str(),0755);

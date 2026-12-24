@@ -10,7 +10,10 @@
 
 namespace books {
 inline std::string foldShelfSearch(std::string_view raw) {
-  std::string normalized=utf8ComposeNfc(std::string(raw));
+  // ASCII is its own composition: most names skip the normalizer.
+  const bool ascii=std::all_of(raw.begin(),raw.end(),
+      [](char c){return static_cast<unsigned char>(c)<0x80;});
+  std::string normalized=ascii?std::string(raw):utf8ComposeNfc(std::string(raw));
   for(char& ch:normalized)
     if(static_cast<unsigned char>(ch)<0x80)
       ch=static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));

@@ -32,7 +32,7 @@ NAV = (b'<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/19
        b'<li><a href="c.xhtml">One</a></li></ol></nav></body></html>')
 
 
-def epub(path, doctype, body):
+def epub(path, doctype, body, opf=OPF, nav=NAV):
     chapter = ('<?xml version="1.0" encoding="utf-8"?>\n' + doctype +
                '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>c</title></head>'
                f'<body>{body}</body></html>').encode()
@@ -40,8 +40,8 @@ def epub(path, doctype, body):
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr(zipfile.ZipInfo('mimetype'), b'application/epub+zip', compress_type=zipfile.ZIP_STORED)
         z.writestr('META-INF/container.xml', CONTAINER)
-        z.writestr('OEBPS/content.opf', OPF)
-        z.writestr('OEBPS/nav.xhtml', NAV)
+        z.writestr('OEBPS/content.opf', opf)
+        z.writestr('OEBPS/nav.xhtml', nav)
         z.writestr('OEBPS/c.xhtml', chapter)
     path.write_bytes(buf.getvalue())
 
@@ -77,6 +77,18 @@ with tempfile.TemporaryDirectory(prefix='books-markup-') as tmp:
         w, h, px = render(book, state)
         assert ink_rows(w, h, px), f'{name}: entity chapter drew nothing'
     if part == 'entities':
+        # A bare ampersand in the metadata or contents, or a stray control character, used to
+        # keep the whole book from opening.
+        book = tmp / 'stray.epub'
+        epub(book, '<!DOCTYPE html>\n', '<p>Before\x0c after&#x1F; end</p>',
+             OPF.replace(b'Markup<', b'Tom & Jerry&nbsp;\x02II<'), NAV.replace(b'One', b'Salt & Pepper'))
+        state = tmp / 'state-stray'
+        state.mkdir()
+        w, h, px = render(book, state)
+        assert ink_rows(w, h, px), 'stray characters: drew nothing'
+        shown = subprocess.run([reader, '--inspect-toc', str(book)], capture_output=True, text=True, check=True,
+                               timeout=60, env=dict(os.environ, BOOKS_STATE_DIR=str(state))).stdout
+        assert 'Tom & Jerry\u00a0II' in shown and 'title=Salt & Pepper' in shown, shown
         # An entity bomb is refused promptly: expat's guard used to start after 8 MiB of
         # expansion, which then laid out as one word for minutes (133 s on a PC).
         import time

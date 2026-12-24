@@ -51,18 +51,24 @@ inline bool makeFlowCover(const uint8_t* rgb,size_t bytes,unsigned w,unsigned h,
 // Shared bounded RGB565 payload used by local EPUB and OPDS caches.
 inline bool writeCoverPixels(FILE* file,const FlowCover& cover) {
   if(!cover.valid() || std::fputc(cover.width,file)==EOF || std::fputc(cover.height,file)==EOF)return false;
-  for(auto pixel:cover.pixels)
-    if(std::fputc(pixel&255,file)==EOF || std::fputc(pixel>>8,file)==EOF)return false;
-  return true;
+  std::vector<uint8_t> bytes(cover.pixels.size()*2);
+  for(size_t i=0;i<cover.pixels.size();++i) {
+    bytes[2*i]=uint8_t(cover.pixels[i]);
+    bytes[2*i+1]=uint8_t(cover.pixels[i]>>8);
+  }
+  return std::fwrite(bytes.data(),1,bytes.size(),file)==bytes.size();
 }
 inline bool readCoverPixels(FILE* file,FlowCover& cover) {
   const int w=std::fgetc(file),h=std::fgetc(file);
   if(w<=0 || h<=0 || unsigned(w)>FlowCover::maxWidth || unsigned(h)>FlowCover::maxHeight)return false;
   FlowCover next{unsigned(w),unsigned(h),std::vector<uint16_t>(size_t(w)*h)};
-  for(auto& pixel:next.pixels) {
-    const int low=std::fgetc(file),high=std::fgetc(file);
-    if(low==EOF || high==EOF)return false;
-    pixel=uint16_t(low|(high<<8));
+  // One read in place; the file's pixels are little-endian pairs.
+  const size_t size=next.pixels.size()*2;
+  auto* bytes=reinterpret_cast<uint8_t*>(next.pixels.data());
+  if(std::fread(bytes,1,size,file)!=size)return false;
+  for(size_t i=0;i<next.pixels.size();++i) {
+    const uint16_t pixel=uint16_t(bytes[2*i]|(bytes[2*i+1]<<8));
+    next.pixels[i]=pixel;
   }
   if(std::fgetc(file)!=EOF || std::ferror(file))return false;
   cover=std::move(next);
@@ -83,6 +89,15 @@ inline bool saveFlowCover(const std::string& book,const FlowCover& cover) {
   if(std::fclose(f)!=0)ok=false;
   if(ok && std::rename(tmp.c_str(),path.c_str())==0)return true;
   std::remove(tmp.c_str());return false;
+}
+// Whether loadFlowCover would succeed, from the header, the size and the
+// file's length: the idle indexer asks this of every book on the card.
+inline bool flowCoverCurrent(const std::string& book) {
+  return shelfCacheCurrent(book,flowCoverFile(book),"BOOKS-FLOW1",[](FILE* f,uint64_t left) {
+    const int w=std::fgetc(f),h=std::fgetc(f);
+    return w>0 && h>0 && unsigned(w)<=FlowCover::maxWidth && unsigned(h)<=FlowCover::maxHeight &&
+        left==2u+uint64_t(w)*h*2u;
+  });
 }
 inline bool loadFlowCover(const std::string& book,FlowCover& out) {
   struct stat st{};

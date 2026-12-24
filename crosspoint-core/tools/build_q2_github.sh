@@ -356,6 +356,10 @@ BOOKS_Q2_FONTS="$card/.books/fonts" timeout 180s \
   | tee "$work/connected-library.log"
 grep -q 'Books OPDS, download, partial-MD5 and KOSync: PASS' \
   "$work/connected-library.log"
+# Books received over Wi-Fi, with Koona Books' requests, by the MIPS binary.
+timeout 180s python3 crosspoint-core/tests/koona_receive_test.py \
+  "$elf" "$work/reader/page-links.epub" "$root" | tee "$work/koona-receive.log"
+grep -q 'Books received over Wi-Fi: PASS' "$work/koona-receive.log"
 
 
 

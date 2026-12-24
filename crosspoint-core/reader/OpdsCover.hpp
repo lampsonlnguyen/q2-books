@@ -78,14 +78,14 @@ inline bool fetchOpdsCover(const OpdsEntry& entry, const OpdsServer& server, Opd
   if (loadOpdsCover(entry.thumbnail, cover)) return true;
   std::vector<uint8_t> bytes;
   constexpr size_t kMax = 1024u * 1024u;
-  const auto response = httpRequest(
-      entry.thumbnail,
+  const auto response = opdsRequest(
+      server, entry.thumbnail,
       [&](const char* block, size_t len) {
         if (bytes.size() + len > kMax) return false;
         bytes.insert(bytes.end(), block, block + len);
         return true;
       },
-      kMax, "GET", {}, opdsHeadersFor(server, entry.thumbnail));
+      kMax);
   PngPreview decoded;
   if (!response.ok() || !decodeCoverImage(bytes.data(),bytes.size(),decoded) || !makeColorCover(decoded,cover.image)) return false;
   (void)saveOpdsCover(entry.thumbnail, cover);

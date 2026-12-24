@@ -147,7 +147,6 @@ A port of CrossPoint Reader:	A port of CrossPoint Reader:	Un portage de CrossPoi
 its EPUB engine, layout and	its EPUB engine, layout and	son moteur EPUB, sa mise en page et
 fonts, on the Q2's Linux.	fonts, on the Q2's Linux.	ses polices, sur le Linux du Q2.
 MIT license; see LICENSE files	MIT license; see LICENSE files	Licence MIT ; voir les fichiers LICENSE
-Enable sync in connected.conf	Enable sync in connected.conf	Activez la sync dans connected.conf
 Progress uploaded	Progress uploaded	Progression envoyée
 No remote progress	No remote progress	Aucune progression distante
 Remote position applied	Remote position applied	Position distante appliquée
@@ -185,3 +184,34 @@ Confirm remove font	Confirm remove font	Confirmer la suppression
 Font removed	Font removed	Police supprimée
 Font removal failed	Font removal failed	Échec de la suppression
 User Guide	User Guide	Mode d’emploi
+Receive books	Receive books	Recevoir des livres
+From Koona Books or a browser	From Koona Books or a browser	Depuis Koona Books ou un navigateur
+Progress sync	Progress sync	Synchro de lecture
+Save and sign in	Save and sign in	Enregistrer
+Server URL	Server URL	URL du serveur
+Wi-Fi is off	Wi-Fi is off	Le Wi-Fi est coupé
+Turn Wi-Fi on in Quick Settings, then open this again.	Turn Wi-Fi on in Quick Settings, then open this again.	Activez le Wi-Fi dans les réglages rapides, puis rouvrez cet écran.
+Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Devices, +, Shanling Q2, this address	Koona Books : Appareils, +, Shanling Q2, cette adresse
+Browser	Browser	Navigateur
+Waiting for books	Waiting for books	En attente de livres
+Received	Received	Reçus
+Books received	Books received	Livres reçus
+The card is full	The card is full	La carte est pleine
+Book too large	Book too large	Livre trop volumineux
+Not a book Books can open	Not a book Books can open	Books ne peut pas ouvrir ce fichier
+Name or folder not accepted	Name or folder not accepted	Nom ou dossier refusé
+Upload interrupted	Upload interrupted	Envoi interrompu
+Cannot open port 8890	Cannot open port 8890	Port 8890 indisponible
+Signing in...	Signing in...	Connexion...
+Saved. Signed in	Saved. Signed in	Enregistré, connecté
+Saved. Sync is off	Saved. Sync is off	Enregistré, sync coupée
+Wrong user or password	Wrong user or password	Identifiants incorrects
+Not a sync server	Not a sync server	Pas un serveur de sync
+Type the server URL	Type the server URL	Saisissez l'URL
+Type user and password	Type user and password	Saisissez nom et code
+Export reading list	Export reading list	Exporter la liste
+Saved: Reading list.csv	Saved: Reading list.csv	Créé : Reading list.csv
+Cannot save reading list	Cannot save reading list	Liste non enregistrée
+Synced by percentage	Synced by percentage	Synchro par pourcentage
+Set up sync in Online	Set up sync in Online	Réglez la sync : En ligne
+Not a complete book	Not a complete book	Livre incomplet

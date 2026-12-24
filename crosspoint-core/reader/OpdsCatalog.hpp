@@ -4,7 +4,9 @@
 // Portable XML/ZIP reader infrastructure is reused; no ESP32 networking.
 #include "ConnectedConfig.hpp"
 #include "ConnectedHttp.hpp"
+#include "OpdsAuth.hpp"
 #include "ShelfDetails.hpp"
+#include "ShelfLibrary.hpp"
 #include <expat.h>
 #include <algorithm>
 #include <cctype>
@@ -33,6 +35,7 @@ struct OpdsEntry {
   std::string href;
   std::string summary;    // plain text (an HTML <content> has its tags removed)
   std::string thumbnail;  // an OPDS image link (thumbnail preferred)
+  std::string format="epub"; // of the file at href: epub, mobi or txt
 };
 // An HTML description as plain text: tags out, a paragraph or <br> a
 // space, runs of spaces one, &nbsp; and the common entities decoded
@@ -97,6 +100,8 @@ struct OpdsFeed {
   std::string searchDescription;  // an OpenSearch description to fetch
   bool offline=false;             // read from the card: the server was unreachable
   long long savedAt=0;            // when that copy was fetched (Unix time)
+  int status=0;                   // the server's answer when it was refused
+  std::string page{},pageUrl{};   // what came when it was no feed, and from where
 };
 inline std::string opdsLocalName(const XML_Char* raw) {
   if(!raw)return {};
@@ -185,8 +190,7 @@ inline std::string opdsSearchUrl(const OpdsFeed& feed,const std::string& query,s
   std::string tpl=feed.searchTemplate;
   if(tpl.empty() && !feed.searchDescription.empty()) {
     std::string xml;
-    const auto response=httpGetText(feed.searchDescription,xml,64u*1024u,
-                                    opdsHeadersFor(server,feed.searchDescription));
+    const auto response=opdsGetText(server,feed.searchDescription,xml,64u*1024u);
     if(!response.ok()){error=response.error.empty()?"Search description failed":response.error;return {};}
     tpl=parseOpenSearchTemplate(feed.searchDescription,xml);
   }
@@ -204,6 +208,7 @@ struct OpdsParserState {
   bool inEntry=false;
   bool inAuthor=false;
   bool entryLink=false;
+  int formatRank=0;          // of entryLink's file: EPUB 3, MOBI 2, TXT 1
   bool thumbnailLink=false;  // the entry's image is a thumbnail, not the full cover
   bool contentHtml=false;
   bool valid=true;
@@ -215,9 +220,10 @@ inline void XMLCALL opdsStart(void* opaque,const XML_Char* name,
   auto& state=*static_cast<OpdsParserState*>(opaque);
   if(++state.depth>40){state.valid=false;return;}
   const std::string tag=opdsLocalName(name);
+  if(state.depth==1 && tag!="feed"){state.valid=false;return;}  // a well-formed web page
   if(tag=="entry") {
     state.inEntry=true;state.inAuthor=false;state.entryLink=false;
-    state.thumbnailLink=false;
+    state.thumbnailLink=false;state.formatRank=0;
     state.current={};
   } else if(tag=="author" && state.inEntry)state.inAuthor=true;
   else if(tag=="link" && !state.inEntry && state.depth==2) {
@@ -247,7 +253,15 @@ inline void XMLCALL opdsStart(void* opaque,const XML_Char* name,
       if(!resolved.empty()) {
         const std::string mime=type?type:"";
         const std::string relationship=rel?rel:"";
-        const bool epub=(mime.find("application/epub+zip")!=std::string::npos);
+        // An entry's EPUB, else a MOBI or text file (Koona Books offers a
+        // book in every format it has). Those two only as an acquisition:
+        // a text/plain link can be anything.
+        const bool acquire=relationship.rfind("http://opds-spec.org/acquisition",0)==0 &&
+          relationship.find("/buy")==std::string::npos && relationship.find("/borrow")==std::string::npos &&
+          relationship.find("/subscribe")==std::string::npos && relationship.find("/sample")==std::string::npos;
+        const int rank=mime.find("application/epub+zip")!=std::string::npos?3:
+          acquire && mime.find("application/x-mobipocket-ebook")!=std::string::npos?2:
+          acquire && mime.rfind("text/plain",0)==0?1:0;
         const bool thumb=relationship=="http://opds-spec.org/image/thumbnail" ||
                          relationship=="http://opds-spec.org/thumbnail" ||
                          relationship=="x-stanza-cover-image-thumbnail";
@@ -261,7 +275,9 @@ inline void XMLCALL opdsStart(void* opaque,const XML_Char* name,
         const bool navigation=mime.find("application/atom+xml")!=std::string::npos ||
           relationship.find("subsection")!=std::string::npos ||
           relationship.find("navigation")!=std::string::npos;
-        if(epub) {
+        if(rank && rank>=state.formatRank) {
+          state.formatRank=rank;
+          state.current.format=rank==3?"epub":rank==2?"mobi":"txt";
           state.current.kind=OpdsEntry::Kind::Epub;
           state.current.href=resolved;
           state.entryLink=true;
@@ -423,13 +439,14 @@ inline void opdsRetryPause() {
 inline OpdsFeed fetchOpdsFeed(const std::string& url,const OpdsServer& server={}) {
   OpdsFeed feed;
   std::string xml;
-  auto response=httpGetText(url,xml,512u*1024u,opdsHeadersFor(server,url));
+  auto response=opdsGetText(server,url,xml,512u*1024u);
   if(opdsRetryable(response)) {
     opdsRetryPause();
-    if(!httpAborted())response=httpGetText(url,xml,512u*1024u,opdsHeadersFor(server,url));
+    if(!httpAborted())response=opdsGetText(server,url,xml,512u*1024u);
   }
   if(!response.ok()) {
     feed.error=response.error.empty()?"Catalog request failed":response.error;
+    feed.status=response.status;
     // Unreachable (not refused: a 401 or 404 is the server's answer): the kept copy.
     long long savedAt=0;
     std::string kept;
@@ -444,6 +461,56 @@ inline OpdsFeed fetchOpdsFeed(const std::string& url,const OpdsServer& server={}
   }
   feed=parseOpdsFeed(url,xml);
   if(feed.error.empty())saveOpdsCache(url,xml);
+  else {feed.page=std::move(xml);feed.pageUrl=response.url;}
+  return feed;
+}
+// Feed links in a web page: <link type="application/atom+xml" href=...> in its
+// head, or a link that says it is an OPDS feed. Same server only.
+inline std::vector<std::string> opdsLinksInPage(const std::string& pageUrl,const std::string& html) {
+  std::vector<std::string> found;
+  const std::string low=lowercaseHttp(html);
+  const auto attribute=[&](size_t from,size_t to,const std::string& name) {
+    for(size_t at=low.find(name+"=",from);at!=std::string::npos && at<to;at=low.find(name+"=",at+1)) {
+      if(!std::isspace(static_cast<unsigned char>(low[at-1])))continue;
+      size_t i=at+name.size()+1;
+      const char quote=i<to && (html[i]=='"' || html[i]=='\'')?html[i++]:'\0';
+      const size_t end=quote?html.find(quote,i):html.find_first_of(" \t\r\n>",i);
+      return end==std::string::npos || end>to?std::string():opdsPlainText(html.substr(i,end-i));
+    }
+    return std::string();
+  };
+  for(size_t at=0;found.size()<3 && (at=low.find('<',at))!=std::string::npos;++at) {
+    const bool link=low.compare(at,6,"<link ")==0;
+    if(!link && low.compare(at,3,"<a ")!=0)continue;
+    const size_t end=low.find('>',at);
+    if(end==std::string::npos)break;
+    const std::string type=lowercaseHttp(attribute(at,end,"type")),href=attribute(at,end,"href");
+    if(href.empty() || (type.find("application/atom+xml")==std::string::npos &&
+                        (link || lowercaseHttp(href).find("opds")==std::string::npos)))continue;
+    const std::string url=resolveHttpHref(pageUrl,href);
+    if(!url.empty() && std::find(found.begin(),found.end(),url)==found.end())found.push_back(url);
+  }
+  return found;
+}
+// A server's address as people have it, which may be its web page and not its
+// feed (Koona Books shows one address for a browser and a reader): the feed
+// itself, else the feeds the page links to, else the usual places on it.
+// |url| becomes the feed's address.
+inline OpdsFeed findOpdsFeed(std::string& url,const OpdsServer& server) {
+  auto feed=fetchOpdsFeed(url,server);
+  if(feed.error.empty() || httpAborted())return feed;
+  if(feed.page.empty() && feed.status!=404 && feed.status!=406)return feed;  // no answer, or not signed in
+  auto places=feed.page.empty()?std::vector<std::string>{}:opdsLinksInPage(feed.pageUrl,feed.page);
+  if(parseHttpUrl(url).target=="/")
+    for(const char* usual:{"/opds","/opds/v1.2/catalog","/opds/1.2"}) {
+      const std::string place=resolveHttpHref(url,usual);
+      if(std::find(places.begin(),places.end(),place)==places.end())places.push_back(place);
+    }
+  for(const auto& place:places) {
+    if(httpAborted())break;
+    auto found=fetchOpdsFeed(place,server);
+    if(found.error.empty()) {url=place;return found;}
+  }
   return feed;
 }
 inline uint64_t opdsFnv64(const std::string& text) {
@@ -465,9 +532,9 @@ inline std::string opdsDestination(const std::string& booksRoot,
   }
   if(label.empty())label="Book";
   char id[24]{};
-  std::snprintf(id,sizeof(id),"-%016llx.epub",
+  std::snprintf(id,sizeof(id),"-%016llx.",
                 static_cast<unsigned long long>(opdsFnv64(entry.href)));
-  return booksRoot+"/Online/"+label+id;
+  return booksRoot+"/Online/"+label+id+(entry.format=="mobi"?"mobi":entry.format=="txt"?"txt":"epub");
 }
 // Removes .part files in Books/Online that no running download holds (a
 // reader killed mid-transfer leaves one). Returns how many were removed.
@@ -536,7 +603,7 @@ inline bool opdsDownloadEpub(const std::string& booksRoot,
     opdsRetryPause();
     if(httpAborted())break;
   }
-  response=httpRequest(entry.href,[&](const char* block,size_t len) {
+  response=opdsRequest(server,entry.href,[&](const char* block,size_t len) {
     const size_t check=std::min(len,sizeof(first)-firstCount);
     if(check){std::memcpy(first+firstCount,block,check);firstCount+=check;}
     for(size_t off=0;off<len;) {
@@ -545,18 +612,21 @@ inline bool opdsDownloadEpub(const std::string& booksRoot,
       off+=static_cast<size_t>(n);
     }
     bytes+=len;return true;
-  },32u*1024u*1024u,"GET",{},opdsHeadersFor(server,entry.href));
+  },32u*1024u*1024u);
   if(response.ok())break;
   }
   if(::fsync(fd)!=0)writeOk=false;
   // Keep the .part locked until it is renamed or removed, so no other
   // download can take it over in between.
   struct PartGuard {int fd;~PartGuard(){::close(fd);}} part{fd};
-  if(!response.ok() || !writeOk || bytes<32 ||
-     firstCount!=4 || first[0]!='P'||first[1]!='K' ||
-     first[2]!='\003'||first[3]!='\004') {
+  const bool epub=entry.format!="mobi" && entry.format!="txt";
+  const bool genuine=epub?bytes>=32 && firstCount==4 && std::memcmp(first,"PK\003\004",4)==0:
+      entry.format=="mobi"?isPalmEbookFile(temp):
+      // text, not a sign-in page sent in its place
+      bytes>0 && !std::memchr(first,'\0',firstCount) && first[0]!='<';
+  if(!response.ok() || !writeOk || !genuine) {
     ::unlink(temp.c_str());
-    error=response.error.empty()?"Not a complete EPUB ZIP":response.error;
+    error=!response.error.empty()?response.error:epub?"Not a complete EPUB ZIP":"Not a complete book";
     return false;
   }
   // Never follow an existing file or overwrite a different edition.

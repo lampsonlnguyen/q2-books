@@ -29,8 +29,22 @@ CrossPoint reader host-renderer preview of Vietnamese EPUB text at 375 × 320 (D
 - EPUB in-book search with bounded results, highlighted matches and return to the original position.
 - Supported publisher TTF/OTF fonts with fallback and user override; language-aware hyphenation using bundled patterns.
 - OPDS catalog browsing and downloads over HTTPS, KOReader position synchronization, optional SD-backed font packs and system theme/language integration.
+- Works with [Koona Books](https://addme.dev/books/): receive books over Wi-Fi, browse its catalog, keep reading progress in step and export a reading list ([below](#koona-books)).
 
 Source features may be ahead of the last successfully published binary. CI and physical-device testing are distinct; not all features have completed hardware validation.
+
+## Koona Books
+
+[Koona Books](https://addme.dev/books/) is a library app for Windows, Mac and Android. Books works with it four ways:
+
+- **Cable or memory card:** Koona's Shanling Q2 add-on finds the card by itself and copies into `Books/<author>`.
+- **Wi-Fi:** open **Options → Online → Receive books**. In Koona, choose Devices → + → Shanling Q2 and type the address the Q2 shows, without a port. Leave the folder at `/Books`. Any browser on the network can send books too, at the address with `:8890`. There is no password, so use it on a network you trust; it runs only while that screen is open. Koona's add-on can reach only port 8888, which Q2 Pod's Wi-Fi File Transfer also uses: Books answers there as well when it is free, and otherwise Q2 Pod's page puts Koona's books in the same folder.
+- **Koona's Wi-Fi catalog:** **Online → Add OPDS server**, with the address Koona shows. `http://` can be left out, and the page's address works as well as the feed's. HTTP Basic and Digest sign-in are supported. A book without an EPUB downloads as MOBI or TXT.
+- **Reading progress:** set up the same KOReader sync server in Koona's KOReader sync add-on and in **Online → Progress sync**, then use the upload and download rows in a book's reading settings. Koona knows a book by the copy it sent, so send books from Koona first. Koona sends only how far a book was read, so Books opens that percentage rather than an exact line.
+
+**Library → Export reading list** writes `Books/Reading list.csv` for Koona's "Book list as CSV" import, with title, author, series, ISBN, collections, status and progress.
+
+With Q2 Pod's Smart Wi-Fi on, the radio turns off after about five minutes without firmware network use, even while Books is receiving; turn Smart Wi-Fi off for a long transfer. Koona's "CrossPoint over Wi-Fi" add-on needs port 80, which a card app cannot open: use the Shanling Q2 one.
 
 ## Controls
 

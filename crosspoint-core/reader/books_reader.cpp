@@ -67,6 +67,8 @@
 #include "FootnotePreview.hpp"
 #include "OpdsCatalog.hpp"
 #include "OpdsCover.hpp"
+#include "BookReceiver.hpp"
+#include "ReadingList.hpp"
 #include "KoreaderSync.hpp"
 #include "UserGuide.hpp"
 #include <ProgressMapper.h>
@@ -1321,10 +1323,16 @@ class Reader {
   // This page as a KOReader position (XPath and percentage).
   bool localSyncPosition(books::RemoteProgress& local) {
     if(!upstreamEpub_ || !upstreamSection_)return false;
+    // The share read is exact only once the chapter's pages are all counted;
+    // past three seconds an estimate has to do.
+    const auto patience=ReaderClock::now()+std::chrono::seconds(3);
+    while(!interrupted && isBuilding() && ReaderClock::now()<patience)(void)buildNextPages(4);
+    if(!upstreamSection_)return false;
     CrossPointPosition position{};
     position.spineIndex=currentSpine_;
     position.pageNumber=static_cast<int>(currentPage_);
-    position.totalPages=static_cast<int>(std::max<size_t>(1,pageCount()));
+    // A chapter still being laid out has more pages than are there yet.
+    position.totalPages=static_cast<int>(std::max<size_t>({1,pageCount(),upstreamSection_->estimatedTotalPages()}));
     if(auto offset=upstreamSection_->getVisibleTextOffsetForPage(
          static_cast<uint16_t>(currentPage_))) {
       position.visibleTextOffset=*offset;
@@ -1332,7 +1340,8 @@ class Reader {
     }
     const auto mapped=ProgressMapper::toSavedProgress(upstreamEpub_,position);
     if(mapped.xpath.empty())return false;
-    local={mapped.xpath,std::clamp(mapped.percentage,0.f,1.f),true,{}};
+    // The last page is the whole book: other apps count 100 % as finished.
+    local={mapped.xpath,atBookEnd()?1.f:std::clamp(mapped.percentage,0.f,1.f),true,{}};
     return true;
   }
   // Upload this page. With |force| false, a server further on (another
@@ -1341,7 +1350,7 @@ class Reader {
     syncConflict_={};
     const auto config=books::loadConnectedConfig();
     if(!config.syncConfigured() || !upstreamEpub_ || !upstreamSection_) {
-      typographyNotice_="Enable sync in connected.conf";
+      typographyNotice_="Set up sync in Online";
       return false;
     }
     const auto hash=syncDocumentHash();
@@ -1380,7 +1389,7 @@ class Reader {
     syncConflict_={};
     const auto config=books::loadConnectedConfig();
     if(!config.syncConfigured() || !upstreamEpub_ || !upstreamSection_) {
-      typographyNotice_="Enable sync in connected.conf";
+      typographyNotice_="Set up sync in Online";
       return false;
     }
     const auto hash=syncDocumentHash();
@@ -1408,6 +1417,15 @@ class Reader {
     return applyRemoteProgress(remote);
   }
   bool applyRemoteProgress(const books::RemoteProgress& remote) {
+    if(books::progressIsShare(remote.progress)) {
+      // Only how far the book was read (Koona Books): that share of the text.
+      if(!goToBookPpm(static_cast<uint32_t>(std::lround(std::clamp(remote.percentage,0.f,1.f)*1e6f)))) {
+        typographyNotice_="Could not open synced position";
+        return false;
+      }
+      typographyNotice_="Synced by percentage";
+      return true;
+    }
     SavedProgressPosition saved{remote.progress,remote.percentage};
     const auto mapped=ProgressMapper::toCrossPoint(
         upstreamEpub_,saved,renderer_,currentSpine_,
@@ -2708,23 +2726,26 @@ class Reader {
   // holding that share of the book's text, and the page is placed within it
   // the same way a saved position is carried across a layout change.
   bool goToBookPercent(int percent) {
-    percent=std::clamp(percent,0,100);
+    return goToBookPpm(static_cast<uint32_t>(std::clamp(percent,0,100))*10000u);
+  }
+  bool goToBookPpm(uint32_t ppm) {
+    ppm=std::min(ppm,1000000u);
     const int spines=metadata().getSpineCount();
     if(spines<=0)return false;
     const uint64_t total=metadata().getCumulativeSize(spines-1);
     int spine=0;uint32_t within=0;
     if(total==0) {
-      const uint64_t scaled=static_cast<uint64_t>(percent)*spines*10000u;  // ppm of spines
+      const uint64_t scaled=static_cast<uint64_t>(ppm)*spines;  // ppm of spines
       spine=static_cast<int>(std::min<uint64_t>(spines-1,scaled/1000000u));
       within=static_cast<uint32_t>(scaled-static_cast<uint64_t>(spine)*1000000u);
     } else {
-      const uint64_t target=total*static_cast<uint64_t>(percent)/100u;
+      const uint64_t target=total*ppm/1000000u;
       while(spine<spines-1 && metadata().getCumulativeSize(spine)<=target)++spine;
       const uint64_t before=spine>0?metadata().getCumulativeSize(spine-1):0;
       const uint64_t size=metadata().getCumulativeSize(spine)-before;
       within=size?static_cast<uint32_t>(std::min<uint64_t>(999999u,(target-before)*1000000u/size)):0;
     }
-    if(percent==100) {  // the book's last page, not the last chapter's first
+    if(ppm>=999000u) {  // the book's last page, not the last chapter's first
       if(!loadSpine(spines-1,-1))return false;
       persistPosition(true);
       return true;
@@ -3338,7 +3359,7 @@ class CardShelf {
   bool onlineSearching_=false;        // the keyboard is for a catalog search
   // M4: Online opens the list of saved catalogs (connected.conf); a server
   // can be added, edited and deleted there with the T9 keyboard.
-  enum class OnlineScreen {Servers, Form, Catalog};
+  enum class OnlineScreen {Servers, Form, Catalog, Sync, Receive};
   OnlineScreen onlineScreen_=OnlineScreen::Servers;
   books::ConnectedConfig config_;
   books::OpdsServer server_;          // the catalog being browsed
@@ -3350,6 +3371,11 @@ class CardShelf {
   bool formDeleteArmed_=false;
   bool fieldEditing_=false;           // the keyboard edits a form field
   size_t fieldIndex_=0;
+  bool syncEnabled_=false;            // the Progress sync form's switch
+  std::unique_ptr<books::BookReceiver> receiver_;  // while "Receive books" is open
+  std::string receiverAddress_;
+  unsigned receiverVersion_=0;
+  ReaderClock::time_point receiverCheck_{},receiverOpened_{};
   // A catalog book's details: its cover, title, author and description.
   bool detailsOpen_=false;
   books::OpdsEntry detailsEntry_;
@@ -3516,7 +3542,7 @@ class CardShelf {
   bool scanningSeries() const {return seriesScan_<books_.size() && (libraryMenu_==LibraryMenu::Series || !seriesFilter_.empty());}
   bool seriesIndexed(size_t index) const {return seriesChecked_[index];}
   bool libraryInputBusy() const {
-    return activityOpen() || (libraryMenu_!=LibraryMenu::None && libraryMenu_!=LibraryMenu::Series);
+    return activityOpen() || receiving() || (libraryMenu_!=LibraryMenu::None && libraryMenu_!=LibraryMenu::Series);
   }
   bool cacheSeries(size_t index,const books::ShelfBookInfo& info) {
     if(index>=books_.size() || seriesChecked_[index])return false;
@@ -3961,16 +3987,71 @@ class CardShelf {
   bool fieldEditing() const {return onlineMode_ && fieldEditing_ && searchEditing_;}
   const books::OpdsServer& server() const {return server_;}
   // Rows of the server list: the servers, then Add (and Edit, when any).
+  // After them, for any library app: receiving books and progress sync.
   size_t serverRows() const {
     if(serverEditMode_)return config_.servers.size()+1;  // + Cancel
-    return config_.servers.size()+1+(config_.servers.empty()?0:1);
+    return receiveRow()+2;
   }
-  size_t formRows() const {return formIndex_<0?5:6;}
-  enum class ServerAction {None, Redraw, Open};
+  size_t receiveRow() const {return config_.servers.size()+1+(config_.servers.empty()?0:1);}
+  bool serverForm() const {return onlineScreen_==OnlineScreen::Form || onlineScreen_==OnlineScreen::Sync;}
+  size_t formRows() const {return onlineScreen_==OnlineScreen::Sync?5:formIndex_<0?5:6;}
+  enum class ServerAction {None, Redraw, Open, SignIn, Receive, Received};
+  // "Receive books": the receiver runs exactly as long as its screen is open.
+  bool receiving() const {return receiver_!=nullptr;}
+  void openReceiver() {
+    receiver_=std::make_unique<books::BookReceiver>(root_,[root=root_]{return books::readingListCsv(root);});
+    std::string error;
+    if(!receiver_->start(error)) {receiver_.reset();notice_=error;return;}
+    receiverAddress_=books::localNetworkAddress();
+    receiverVersion_=receiver_->version();
+    receiverOpened_=ReaderClock::now();receiverCheck_=receiverOpened_;
+    onlineScreen_=OnlineScreen::Receive;
+    notice_.clear();
+  }
+  // Closes it; the last book it saved, "" for none. |look|: books may have
+  // come in through Q2 Pod's own page meanwhile.
+  std::string closeReceiver(bool* look=nullptr) {
+    std::string last;
+    if(receiver_) {
+      receiver_->stop();last=receiver_->status().lastPath;
+      if(look)*look=receiver_->koonaElsewhere();
+      receiver_.reset();
+    }
+    onlineScreen_=OnlineScreen::Servers;
+    return last;
+  }
+  // Every idle wake: shows what came in, and an address that changed.
+  void receiverTick() {
+    if(!receiver_)return;
+    const auto now=ReaderClock::now();
+    bool changed=receiver_->version()!=receiverVersion_;
+    receiverVersion_=receiver_->version();
+    if(now>=receiverCheck_) {
+      receiverCheck_=now+std::chrono::seconds(3);
+      const auto address=books::localNetworkAddress();
+      changed=changed || address!=receiverAddress_;
+      receiverAddress_=address;
+      // Q2 Pod ends a full-screen app after two minutes without input, unless
+      // its "in use" file is fresh. In use here: open for less than ten
+      // minutes, or a request in the last ten.
+      if(now-std::max(receiverOpened_,receiver_->status().lastRequest)<std::chrono::minutes(10))
+        markInUse();
+    }
+    if(changed)present();
+  }
+  static void markInUse() {
+    const int fd=::open("/tmp/q2-addon.seen",O_WRONLY|O_CREAT|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC,0666);
+    if(fd<0)return;
+    (void)::fchmod(fd,0666);  // any app's
+    (void)::futimens(fd,nullptr);
+    ::close(fd);
+  }
   // Wheel, Centre, Back and touch on the server list and the server form.
   ServerAction serverInput(books::LogicalAction action,int touchX,int touchY,bool touch) {
     using A=books::LogicalAction;
-    const bool form=onlineScreen_==OnlineScreen::Form;
+    if(onlineScreen_==OnlineScreen::Receive)
+      return action==A::Back || (touch && touchY<headH())?ServerAction::Received:ServerAction::None;
+    const bool form=serverForm();
     size_t& pick=form?formSelection_:serverSelection_;
     const size_t rows=form?formRows():serverRows();
     if(action==A::Back || (touch && touchY<headH())) {
@@ -4011,8 +4092,39 @@ class CardShelf {
       if(count>=books::kMaxOpdsServers){notice_="Up to 8 servers";return ServerAction::Redraw;}
       openForm(-1);return ServerAction::Redraw;
     }
+    if(pick==receiveRow())return ServerAction::Receive;
+    if(pick==receiveRow()+1) {openSyncForm();return ServerAction::Redraw;}
     serverEditMode_=true;serverSelection_=0;
     return ServerAction::Redraw;
+  }
+  // Progress sync: the account in connected.conf, in the servers' form.
+  void openSyncForm() {
+    config_=books::loadConnectedConfig();
+    form_={{},config_.syncUrl,config_.username,config_.password};
+    syncEnabled_=config_.enableSync || config_.syncUrl.empty();  // on, when it is set up here
+    formSelection_=0;formDeleteArmed_=false;
+    onlineScreen_=OnlineScreen::Sync;
+  }
+  // Which of formField's fields a form row edits.
+  size_t formFieldOf(size_t row) const {
+    return onlineScreen_==OnlineScreen::Sync?(row<3?row+1:4):row;
+  }
+  bool saveSyncForm() {
+    form_.url=books::withHttpScheme(form_.url);
+    auto saved=books::loadConnectedConfig();
+    saved.syncUrl=form_.url;saved.username=form_.username;saved.password=form_.password;
+    saved.enableSync=syncEnabled_;
+    if(syncEnabled_ && !books::parseHttpUrl(form_.url).valid) {notice_="Type the server URL";return false;}
+    if(syncEnabled_ && !saved.syncConfigured()) {notice_="Type user and password";return false;}
+    std::string error;
+    if(!books::saveConnectedConfig(saved,error)) {notice_=error;return false;}
+    config_=books::loadConnectedConfig();
+    return true;
+  }
+  // The saved account tried at the server; the form stays, with the answer.
+  void checkSyncAccount() {
+    std::string error;
+    notice_=books::checkKoreaderAccount(config_,error)?"Saved. Signed in":error;
   }
   void openForm(int index) {
     formIndex_=index;
@@ -4031,19 +4143,26 @@ class CardShelf {
     }
   }
   ServerAction formChoice() {
-    if(std::string* field=formField(formSelection_)) {
-      fieldIndex_=formSelection_;
+    if(std::string* field=formField(formFieldOf(formSelection_))) {
+      fieldIndex_=formFieldOf(formSelection_);
       searchQuery_=*field;
       fieldEditing_=true;searchEditing_=true;onlineSearching_=false;
       keypad_.reset();
-      keypad_.setUrlMode(formSelection_!=0);
+      keypad_.setUrlMode(fieldIndex_!=0);
       searchKey_=books::T9Keypad::Abc;
+      return ServerAction::Redraw;
+    }
+    if(onlineScreen_==OnlineScreen::Sync) {
+      if(formSelection_==3) {syncEnabled_=!syncEnabled_;return ServerAction::Redraw;}
+      if(!saveSyncForm())return ServerAction::Redraw;
+      if(syncEnabled_)return ServerAction::SignIn;
+      notice_="Saved. Sync is off";
       return ServerAction::Redraw;
     }
     auto saved=books::loadConnectedConfig();  // keep the sync settings as they are now
     saved.servers=config_.servers;
     if(formSelection_==4) {  // Save
-      form_.url=books::trimConnected(form_.url);
+      form_.url=books::withHttpScheme(form_.url);
       if(auto problem=books::opdsServerProblem(form_);!problem.empty()) {
         notice_=problem;return ServerAction::Redraw;
       }
@@ -4074,10 +4193,23 @@ class CardShelf {
   // Opens server_'s catalog; on failure the server list stays, with why.
   bool openServer() {
     onlineHistory_.clear();
-    return loadOnlinePage(server_.url,false);
+    std::string url=server_.url;
+    auto feed=books::findOpdsFeed(url,server_);
+    if(feed.error.empty() && url!=server_.url) {
+      // The feed was found from the server's web page: open it directly next time.
+      auto saved=books::loadConnectedConfig();
+      for(auto& server:saved.servers)
+        if(server.url==server_.url && server.username==server_.username)server.url=url;
+      std::string error;
+      if(books::saveConnectedConfig(saved,error))config_=books::loadConnectedConfig();
+      server_.url=url;
+    }
+    return openOnlinePage(url,std::move(feed),false);
   }
   bool loadOnlinePage(const std::string& url,bool saveHistory) {
-    auto feed=books::fetchOpdsFeed(url,server_);
+    return openOnlinePage(url,books::fetchOpdsFeed(url,server_),saveHistory);
+  }
+  bool openOnlinePage(const std::string& url,books::OpdsFeed feed,bool saveHistory) {
     if(!feed.error.empty()) {
       notice_=feed.error;
       return false;
@@ -4182,6 +4314,7 @@ class CardShelf {
     browsed_=true;
   }
   void goHome() {
+    if(receiver_)(void)closeReceiver();
     browsing_=false;onlineMode_=false;onlineFromOptions_=false;searchEditing_=false;optionsOpen_=false;
     homeSelection_=books_.empty()?1:0;
     recentFocus_=false;
@@ -4687,6 +4820,7 @@ class CardShelf {
         }
         rows.push_back(page("Reading status"));
         if(hasBookRow())rows.push_back(page("Mark reading status"));
+        rows.push_back(act("Export reading list"));
         rows.push_back(page("Online"));
         break;
       case LibraryMenu::StatusFilter:
@@ -4858,6 +4992,10 @@ class CardShelf {
         if(libraryChoice_==rows-1) {
           openLibraryMenu(LibraryMenu::None);
           (void)enterOnline();
+          break;
+        }
+        if(libraryChoice_==rows-2) {
+          notice_=books::saveReadingList(root_)?"Saved: Reading list.csv":"Cannot save reading list";
           break;
         }
         if(libraryChoice_==(hasBookRow()?7u:4u)) {
@@ -5378,7 +5516,10 @@ class CardShelf {
       case LibraryMenu::None:break;
     }
     if(onlineMode_ && !optionsOpen_) {
-      if(searchEditing_)return books::trTitle(fieldEditing_?fieldNames[std::min<size_t>(fieldIndex_,3)]:"Search catalog");
+      if(searchEditing_)return books::trTitle(!fieldEditing_?"Search catalog":
+          onlineScreen_==OnlineScreen::Sync && fieldIndex_==1?"Server URL":fieldNames[std::min<size_t>(fieldIndex_,3)]);
+      if(onlineScreen_==OnlineScreen::Receive)return books::trTitle("Receive books");
+      if(onlineScreen_==OnlineScreen::Sync)return books::trTitle("Progress sync");
       if(onlineScreen_==OnlineScreen::Form)return books::trTitle(formIndex_<0?"New server":"Edit server");
       if(onlineScreen_==OnlineScreen::Servers)
         return books::trTitle(serverEditMode_?"Choose a server to edit":"Catalog servers");
@@ -5458,9 +5599,45 @@ class CardShelf {
     while(!text.empty() && text.front()==' ')text.erase(0,1);
     return text;
   }
+  // "Receive books": the address to type, what is arriving, what came.
+  void paintReceiver() {
+    if(!receiver_)return;
+    const auto status=receiver_->status();
+    const int x=books::uiMetrics().textX,width=362-x,step=std::max(infoStep(),20);
+    int y=topY()+4;
+    const auto line=[&](const std::string& text,int px,bool quiet=false) {
+      const int height=std::max(step,px+6);
+      if(!uiDraw(x,y,fitWidth(text,width,px),px,362))(void)drawSmallLine(x,y+px,text,width,px>=20?192:150);
+      if(quiet)books::paintSecond(display_,x,y,width,height);
+      y+=height;
+    };
+    const auto wrapped=[&](const std::string& text) {
+      for(const auto& row:wrapInfo(text,width,infoPx()))line(row,infoPx(),true);
+    };
+    if(receiverAddress_.empty()) {
+      line(books::tr("Wi-Fi is off"),26);
+      y+=6;
+      wrapped(books::tr("Turn Wi-Fi on in Quick Settings, then open this again."));
+      return;
+    }
+    line(receiverAddress_,30);
+    y+=2;
+    wrapped(std::string(books::tr("Koona Books: Devices, +, Shanling Q2, this address")));
+    wrapped(std::string(books::tr("Browser"))+": http://"+receiverAddress_+":"+std::to_string(receiver_->port()));
+    y+=10;
+    if(!status.file.empty()) {
+      const int percent=status.total?static_cast<int>(std::min<uint64_t>(100,status.bytes*100/status.total)):0;
+      line(status.file,infoPx()+2);
+      drawBar(x,y+4,width,percent);
+      y+=20;
+    } else if(!status.problem.empty())line(books::tr(status.problem),infoPx()+2);
+    else if(!status.saved)line(books::tr("Waiting for books"),infoPx()+2);
+    if(status.saved)line(std::string(books::tr("Received"))+": "+std::to_string(status.saved),infoPx()+2);
+  }
   // The saved catalogs, or the form for one of them.
   void paintServers() {
-    const bool form=onlineScreen_==OnlineScreen::Form;
+    if(onlineScreen_==OnlineScreen::Receive)return paintReceiver();
+    const bool form=serverForm(),sync=onlineScreen_==OnlineScreen::Sync;
     const size_t rows=form?formRows():serverRows();
     const size_t pick=form?formSelection_:serverSelection_;
     const size_t start=(pick/visibleRows())*visibleRows();
@@ -5468,18 +5645,22 @@ class CardShelf {
       const size_t index=start+row;
       const int y=topY()+static_cast<int>(row)*rowH();
       std::string title,detail;
-      bool into=!form || index<4;
-      if(form) {
+      bool into=!form || index<(sync?3u:4u);
+      if(sync && index>=3) {
+        title=books::trTitle(index==3?"Progress sync":"Save and sign in");
+        if(index==3)detail=books::tr(syncEnabled_?"On":"Off");
+      } else if(form) {
+        const size_t field=formFieldOf(index);
         static const char* const labels[6]={"Name","URL","User","Password","Save","Delete server"};
-        title=books::trTitle(labels[index]);
-        if(index<4) {
-          std::string value=*formField(index);
-          if(index==3)value=std::string(std::min<size_t>(value.size(),12),'*');
-          if(index==0 && value.empty())value=books::tr("(the host name)");
+        title=books::trTitle(labels[field]);
+        if(field<4) {
+          std::string value=*formField(field);
+          if(field==3)value=std::string(std::min<size_t>(value.size(),12),'*');
+          if(field==0 && value.empty())value=books::tr("(the host name)");
           else if(value.empty())value=books::tr("(none)");
           detail=value;
         }
-        if(index==5 && formDeleteArmed_)title=books::trTitle("Press again to delete");
+        if(field==5 && formDeleteArmed_)title=books::trTitle("Press again to delete");
       } else if(index<config_.servers.size()) {
         const auto& server=config_.servers[index];
         title=books::opdsServerLabel(server);
@@ -5488,7 +5669,14 @@ class CardShelf {
                (server.username.empty()?"":"  ("+server.username+")");
       } else if(serverEditMode_)title=books::tr("Cancel"),into=false;
       else if(index==config_.servers.size())title=books::trTitle("Add OPDS server");
-      else title=books::trTitle("Edit a server");
+      else if(index==receiveRow()) {
+        title=books::trTitle("Receive books");
+        detail=books::tr("From Koona Books or a browser");
+      } else if(index==receiveRow()+1) {
+        title=books::trTitle("Progress sync");
+        detail=config_.syncConfigured()?config_.username+" @ "+books::parseHttpUrl(config_.syncUrl).host:
+            std::string(books::tr("Off"));
+      } else title=books::trTitle("Edit a server");
       drawListRow(y,title,detail,index==pick,into);
     }
     books::paintScroll(display_,int(start),int(visibleRows()),int(rows),topY());
@@ -5822,6 +6010,23 @@ int runCardApp(const std::string& bookDir) {
         !selectionExtending && !selectionActions && !dictionaryOverlay &&
         !footnoteOverlay && !percentDialog && !syncDialog && !aboutShown && !dictionaryList;
   };
+  // The reader only sees fully atomically renamed books. Rescan the bounded
+  // library after a download or an upload, never while a .part is in flight.
+  const auto showNewBook=[&](const std::string& path,const char* notice) {
+    books=scanCardBooks(bookDir);
+    books::sortShelfBooks(books,sortMode,recent);
+    auto found=std::find_if(books.begin(),books.end(),
+        [&](const ShelfEntry& entry){return entry.path==path;});
+    selection=found==books.end()?0:
+        static_cast<size_t>(found-books.begin());
+    shelf.reset(new CardShelf(books,selection,selection,sortMode,bookDir));
+    nextShelfIndex=nextSeriesIndex=0;
+    if(!shelf->open())return false;
+    shelf->enterBrowser();
+    shelf->setNotice(notice);
+    shelf->present();
+    return true;
+  };
   while(!interrupted) {
     if(reader) {
       reader->sampleReadingStatistics(pageShowing());
@@ -5834,6 +6039,7 @@ int runCardApp(const std::string& bookDir) {
       // input handling. One bounded OPF/thumbnail attempt per idle tick;
       // never parse chapter pages or write an index on every wheel turn.
       if(!reader && shelf && shelf->animating())shelf->animationTick();
+      if(!reader && shelf)shelf->receiverTick();
       const bool seriesScan=shelf && shelf->scanningSeries();
       auto& indexCursor=seriesScan?nextSeriesIndex:nextShelfIndex;
       const auto featured=shelf?shelf->featuredArtwork():std::nullopt;
@@ -5891,6 +6097,7 @@ int runCardApp(const std::string& bookDir) {
       deadline=std::min(deadline,turnDue);
       if(!reader && shelf && shelf->animating())deadline=std::min(deadline,ReaderClock::now()+std::chrono::milliseconds(16));
       if(!reader && shelf && !shelf->animating() && !shelf->jumpOpen() && !shelf->libraryInputBusy() && (featured || indexCursor<books.size()))deadline=std::min(deadline,nextShelfIndexTick);
+      if(!reader && shelf && shelf->receiving())deadline=std::min(deadline,ReaderClock::now()+std::chrono::milliseconds(300));
       if(canPrefetch && reader->needsPagePrefetch())deadline=std::min(deadline,nextBuildTick);
       if(waitForReaderInput(input,deadline)<0) {
         std::fputs("Books: input socket poll failed\n",stderr);
@@ -6329,6 +6536,20 @@ int runCardApp(const std::string& bookDir) {
         shelf->present();
         (void)shelf->openServer();  // on failure the list stays, with the reason
       }
+      if(result==CardShelf::ServerAction::SignIn) {
+        shelf->setNotice("Signing in...");
+        shelf->present();
+        shelf->checkSyncAccount();
+      }
+      if(result==CardShelf::ServerAction::Receive)shelf->openReceiver();
+      if(result==CardShelf::ServerAction::Received) {
+        bool look=false;
+        const std::string last=shelf->closeReceiver(&look);
+        if(!last.empty() || (look && scanCardBooks(bookDir).size()!=books.size())) {
+          if(!showNewBook(last,"Books received"))return 6;
+          continue;
+        }
+      }
       if(result!=CardShelf::ServerAction::None)shelf->present();
       continue;
     }
@@ -6396,20 +6617,7 @@ int runCardApp(const std::string& bookDir) {
         shelf->setNotice(error.empty()?"Download failed":error);
         shelf->present();continue;
       }
-      // The reader only sees fully atomically renamed EPUB ZIPs. Rescan the
-      // bounded library after a download, never while a .part is in flight.
-      books=scanCardBooks(bookDir);
-      books::sortShelfBooks(books,sortMode,recent);
-      auto found=std::find_if(books.begin(),books.end(),
-          [&](const ShelfEntry& entry){return entry.path==saved;});
-      selection=found==books.end()?0:
-          static_cast<size_t>(found-books.begin());
-      shelf.reset(new CardShelf(books,selection,selection,sortMode,bookDir));
-      nextShelfIndex=nextSeriesIndex=0;
-      if(!shelf->open())return 6;
-      shelf->enterBrowser();
-      shelf->setNotice(already?"Already on the card":"EPUB downloaded to Books/Online");
-      shelf->present();
+      if(!showNewBook(saved,already?"Already on the card":"EPUB downloaded to Books/Online"))return 6;
       continue;
     }
     if(shelf->searching()) {
@@ -6990,7 +7198,9 @@ int main(int argc,char** argv) {
     books::OpdsServer server;
     for(const auto& saved:books::loadConnectedConfig().servers)
       if(books::sameHttpOrigin(saved.url,argv[2])){server=saved;break;}
-    const auto catalog=books::fetchOpdsFeed(argv[2],server);
+    std::string address=argv[2];
+    const auto catalog=books::findOpdsFeed(address,server);
+    if(catalog.error.empty() && address!=argv[2])std::printf("Books OPDS found: %s\n",address.c_str());
     if(!catalog.error.empty()) {
       std::fprintf(stderr,"Books OPDS request: %s\n",catalog.error.c_str());
       return 8;
@@ -7071,12 +7281,15 @@ int main(int argc,char** argv) {
   if(argc==4 && std::strcmp(argv[1],"--opds-download")==0) {
     // As in the app: SIGTERM stops the transfer and removes its .part.
     if(!installExitHandlers())return 5;
-    auto catalog=books::fetchOpdsFeed(argv[2]);
+    books::OpdsServer server;
+    for(const auto& known:books::loadConnectedConfig().servers)
+      if(books::sameHttpOrigin(known.url,argv[2])){server=known;break;}
+    auto catalog=books::fetchOpdsFeed(argv[2],server);
     if(!catalog.error.empty())return 8;
     for(const auto& entry:catalog.entries) {
       if(entry.kind!=books::OpdsEntry::Kind::Epub)continue;
       std::string saved,error;
-      if(!books::opdsDownloadEpub(argv[3],entry,saved,error)) {
+      if(!books::opdsDownloadEpub(argv[3],entry,saved,error,server)) {
         std::fprintf(stderr,"Books download: %s\n",error.c_str());
         return 9;
       }
@@ -7084,6 +7297,36 @@ int main(int argc,char** argv) {
       return 0;
     }
     return 10;
+  }
+  // "Receive books" without its screen: --receive-books <Books folder> <port>
+  // (0: any) [Koona's port], until SIGTERM.
+  if((argc==4 || argc==5) && std::strcmp(argv[1],"--receive-books")==0) {
+    if(!installExitHandlers())return 5;
+    const std::string root=argv[2];
+    books::BookReceiver receiver(root,[root]{return books::readingListCsv(root);},
+        static_cast<uint16_t>(std::atoi(argv[3])),
+        static_cast<uint16_t>(argc==5?std::atoi(argv[4]):0));
+    std::string error;
+    if(!receiver.start(error)) {std::fprintf(stderr,"Books receiver: %s\n",error.c_str());return 9;}
+    std::printf("Books receiver: port %u\n",static_cast<unsigned>(receiver.port()));
+    std::fflush(stdout);
+    while(!interrupted)::usleep(50000);
+    receiver.stop();
+    const auto status=receiver.status();
+    std::printf("Books receiver: %u saved, last=%s, problem=%s\n",status.saved,
+                status.lastPath.c_str(),status.problem.c_str());
+    return 0;
+  }
+  if(argc==3 && std::strcmp(argv[1],"--reading-list")==0) {
+    if(!books::saveReadingList(argv[2]))return 9;
+    std::fputs(books::readingListCsv(argv[2]).c_str(),stdout);
+    return 0;
+  }
+  if(argc==2 && std::strcmp(argv[1],"--test-sync-account")==0) {
+    std::string error;
+    const bool ok=books::checkKoreaderAccount(books::loadConnectedConfig(),error);
+    std::puts(ok?"signed in":error.c_str());
+    return ok?0:7;
   }
   if(argc==3 && std::strcmp(argv[1],"--koreader-hash")==0) {
     const auto md5=books::koReaderPartialMd5(argv[2]);

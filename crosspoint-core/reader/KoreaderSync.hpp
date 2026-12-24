@@ -84,11 +84,17 @@ inline bool jsonFloatValue(const std::string& json,const std::string& key,
   return true;
 }
 struct RemoteProgress {
-  std::string progress;  // original KOReader XPath
+  std::string progress;  // original KOReader XPath, or a share (see progressIsShare)
   float percentage=0;
   bool exists=false;
   std::string device;    // the device that saved it ("" when not ASCII or not sent)
 };
+// A position without a place in the text: Koona Books (and other libraries that
+// know only how far a book was read) sends the share read, "0.4200", where a
+// reader puts its XPath. Such a position is opened by its percentage.
+inline bool progressIsShare(const std::string& progress) {
+  return progress.empty() || progress.front()!='/';
+}
 // M4 sync conflicts. Positions further than this apart (0.2 % of the book)
 // and at different places are a conflict: the reader asks which to keep.
 inline constexpr float kSyncConflictGap=0.002f;
@@ -127,8 +133,8 @@ inline bool pullKoreaderProgress(const ConnectedConfig& cfg,
   if(!result.ok()) {error=result.error;return false;}
   float percentage=0;
   std::string locator;
-  if(!jsonFloatValue(payload,"percentage",percentage) ||
-     !jsonStringValue(payload,"progress",locator))return true; // empty {}
+  if(!jsonFloatValue(payload,"percentage",percentage))return true; // empty {}
+  (void)jsonStringValue(payload,"progress",locator);  // none: a share alone
   if(locator.size()>2048 || locator.find('\n')!=std::string::npos ||
      locator.find('\r')!=std::string::npos) {
     error="Invalid remote position";return false;
@@ -165,5 +171,17 @@ inline bool pushKoreaderProgress(const ConnectedConfig& cfg,
       32768,"PUT",body,headers);
   if(!response.ok()) {error=response.error;return false;}
   return true;
+}
+// Whether the server takes this user and password (GET /users/auth).
+inline bool checkKoreaderAccount(const ConnectedConfig& cfg,std::string& error) {
+  std::string url=cfg.syncUrl,payload;
+  if(!parseHttpUrl(url).valid) {error="Type the server URL";return false;}
+  if(url.back()=='/')url.pop_back();
+  const auto result=httpGetText(url+"/users/auth",payload,32768,koReaderHeaders(cfg));
+  if(result.status==401 || result.status==403)error="Wrong user or password";
+  else if(!result.ok())error=result.error;
+  else if(payload.find('{')==std::string::npos)error="Not a sync server";
+  else error.clear();
+  return error.empty();
 }
 } // namespace books

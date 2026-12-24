@@ -681,6 +681,14 @@ add_test(NAME books_koreader_sync_conflicts
   COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/sync_conflict_test.py"
     "$<TARGET_FILE:books-reader>" "${BOOKS_LINKS_EPUB_FIXTURE}")
+add_test(NAME books_koona_receive_over_wifi
+  COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/koona_receive_test.py"
+    "$<TARGET_FILE:books-reader>" "${BOOKS_LINKS_EPUB_FIXTURE}")
+add_test(NAME books_koona_catalog_sync_and_reading_list
+  COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/koona_catalog_sync_test.py"
+    "$<TARGET_FILE:books-reader>" "${CMAKE_CURRENT_BINARY_DIR}/long-chapter.epub")
 add_test(NAME books_connected_network_end_to_end
   COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_connected_network.py"

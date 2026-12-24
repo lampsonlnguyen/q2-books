@@ -167,6 +167,8 @@ struct HttpResponse {
   size_t bytes=0;
   std::string error;
   std::string etag{};
+  std::string challenge{};  // WWW-Authenticate of a 401, one value a line
+  std::string url{};        // the address that answered, after redirects
   bool ok() const {return status>=200 && status<300 && error.empty();}
 };
 using HttpSink=std::function<bool(const char*,size_t)>;
@@ -192,6 +194,7 @@ struct HttpsStream {
   std::string location;
   bool aborted=false;
   std::string etag{};
+  std::string challenge{};
 };
 inline size_t httpsBodyCallback(char* bytes,size_t unit,size_t count,void* context) {
   auto& state=*static_cast<HttpsStream*>(context);
@@ -233,7 +236,8 @@ inline size_t httpsHeaderCallback(char* bytes,size_t unit,size_t count,void* con
         (line[space+1]-'0')*100+(line[space+2]-'0')*10+line[space+3]-'0':0;
     state.location.clear();
     state.etag.clear();
-  } else if(const auto colon=line.find(':');colon!=std::string_view::npos && colon<=8) {
+    state.challenge.clear();
+  } else if(const auto colon=line.find(':');colon!=std::string_view::npos && colon<=16) {
     std::string name(line.substr(0,colon));
     std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){
       return static_cast<char>(std::tolower(c));});
@@ -245,6 +249,8 @@ inline size_t httpsHeaderCallback(char* bytes,size_t unit,size_t count,void* con
       if(name=="location" && line.size()<=1536 && !unsafeHttpString(line))
         state.location=std::string(line);
       else if(name=="etag" && validHttpEtag(line))state.etag=std::string(line);
+      else if(name=="www-authenticate" && line.size()<=2048 && state.challenge.size()<=4096)
+        state.challenge+=std::string(line)+"\n";
     }
   }
   return length;
@@ -284,6 +290,7 @@ inline HttpResponse httpsRequest(const std::string& original,const HttpSink& sin
                                  const std::map<std::string,std::string>& extra,
                                  unsigned redirect=0,bool publicReleaseAsset=false) {
   HttpResponse result;
+  result.url=original;
   if(redirect>2 || !parseHttpUrl(original).secure) {
     result.error="Invalid HTTPS request";return result;
   }
@@ -370,6 +377,7 @@ inline HttpResponse httpsRequest(const std::string& original,const HttpSink& sin
   result.status=static_cast<int>(status);
   result.bytes=stream.count;
   result.etag=std::move(stream.etag);
+  result.challenge=std::move(stream.challenge);
   if(code!=0) {
     result.error=code==42?"Transfer stopped":   // CURLE_ABORTED_BY_CALLBACK
         stream.aborted?"HTTPS download too large or rejected":
@@ -513,6 +521,7 @@ inline HttpResponse httpRequest(const std::string& original,
                                  const std::map<std::string,std::string>& extra={},
                                  unsigned redirect=0) {
   HttpResponse result;
+  result.url=original;
   const auto url=parseHttpUrl(original);
   if(!url.valid || (method!="GET"&&method!="PUT"&&method!="POST") ||
      maxBytes==0 || maxBytes>64u*1024u*1024u ||
@@ -570,7 +579,9 @@ inline HttpResponse httpRequest(const std::string& original,
     const auto first=value.find_first_not_of(" \t");
     if(first==std::string::npos)continue;
     value.erase(0,first);
-    headers[key]=value;
+    if(key=="www-authenticate") {
+      if(result.challenge.size()<=4096)result.challenge+=value+"\n";
+    } else headers[key]=value;
   }
   if(result.status>=300&&result.status<400 && redirect<2 &&
      headers.count("location") && method=="GET") {

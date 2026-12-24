@@ -15,7 +15,7 @@ Books is a source-level CrossPoint EPUB/TXT/Markdown/HTML/MOBI/PRC port, not Q2 
 | Archive | `lib/ZipFile/`: named resources and streamed decompression |
 | Typography | EpdFont/EpdFontFamily, GfxRenderer, ScriptFonts, Typography, EmbeddedBookFont |
 | Library | ShelfLibrary, ShelfIndexer, ShelfBookInfo, ShelfCollections, ShelfReadingStatus, ShelfHistory, ShelfSeries, ShelfSearch, ShelfSort |
-| Connected | ConnectedHttp, ConnectedConfig, OpdsCatalog, KoreaderSync, FontPacks |
+| Connected | ConnectedHttp, ConnectedConfig, OpdsAuth, OpdsCatalog, KoreaderSync, BookReceiver, ReadingList, FontPacks |
 | Q2 | `platform/q2/`: Linux adapters, input translation and display presentation |
 
 Paths in this table are relative to `crosspoint-core/` unless fully specified. The original CrossPoint source and licenses are retained; Q2-specific adapters and reader shell replace ESP32 hardware dependencies.
@@ -78,6 +78,10 @@ Install at SD root: `.books/q2app`, `.books/q2-books` launcher, `.books/books-en
 Q2 input arrives as Unix datagrams (wheel, key down/up and touch down/move/up), translated to logical actions. Respect firmware wheel sensitivity, theme and UI language with safe fallbacks. Firmware integration may require newer Library row support; do not replace firmware or system libraries.
 
 OPDS catalogs and book downloads use HTTPS with certificate verification and a bundled CA store. KOReader synchronization is position-only; Kavita highlight REST synchronization is not implemented. Optional font downloads are streamed and checksum verified. Keep networking user-driven and avoid background services.
+
+`BookReceiver` is an HTTP server on port 8890, and on 8888 while Q2 Pod's page does not have it (the add-on's manifest allows only 8888), that lives exactly as long as the Receive books screen. It answers as Q2 Pod's transfer page does (`/list`, `/download`, `/upload`), because Koona Books' Shanling Q2 add-on speaks that protocol. One thread serves one connection at a time. Paths are limited to the card's Books folder, opened by descriptor without following links; hidden names and non-book files are refused. A request must name the Q2 by numeric address and an upload must carry the page's own Referer. Uploads stream to a temporary file that is checked, fsynced and renamed. While the screen is in use Books touches `/tmp/q2-addon.seen`, so Q2 Pod does not end it as idle. Q2 Pod reads `wifi_hold` only for launcher apps, so a full-screen app cannot keep Smart Wi-Fi from turning the radio off.
+
+A sync position that is not an XPath is a share of the book and is opened by percentage; the last page uploads as 1.0. OPDS sends Basic first and answers a Digest challenge.
 
 ## Memory and performance policy
 

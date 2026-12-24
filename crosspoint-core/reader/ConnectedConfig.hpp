@@ -173,6 +173,23 @@ inline std::string formatConnectedConfig(const ConnectedConfig& config) {
   }
   return out;
 }
+// An address typed without http:// or https://: a number, a one-word or .local
+// name, or a port other than 443 is a server at home (http), anything else a
+// site (https).
+inline std::string withHttpScheme(const std::string& typed) {
+  const std::string text=trimConnected(typed);
+  if(text.empty() || text.find("://")!=std::string::npos)return text;
+  const std::string authority=text.substr(0,text.find_first_of("/?#"));
+  const auto colon=authority.find(':');
+  const std::string host=lowercaseHttp(authority.substr(0,colon));
+  const auto ends=[&](const std::string& tail) {
+    return host.size()>tail.size() && host.compare(host.size()-tail.size(),tail.size(),tail)==0;
+  };
+  const bool home=host.find_first_not_of("0123456789.")==std::string::npos ||
+      host.find('.')==std::string::npos || ends(".local") || ends(".lan") || ends(".home.arpa") ||
+      (colon!=std::string::npos && authority.substr(colon+1)!="443");
+  return (home?"http://":"https://")+text;
+}
 // Checks a server typed on the Q2. Empty when it can be saved, else why not.
 inline std::string opdsServerProblem(const OpdsServer& server) {
   if(!connectedValueSafe(server.name,64) || !connectedValueSafe(server.username,128) ||

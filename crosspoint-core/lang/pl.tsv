@@ -147,7 +147,6 @@ A port of CrossPoint Reader:	A port of CrossPoint Reader:	Port CrossPoint Reader
 its EPUB engine, layout and	its EPUB engine, layout and	silnik EPUB, układ i
 fonts, on the Q2's Linux.	fonts, on the Q2's Linux.	czcionki, na Linuksie Q2.
 MIT license; see LICENSE files	MIT license; see LICENSE files	Licencja MIT; zobacz pliki LICENSE
-Enable sync in connected.conf	Enable sync in connected.conf	Włącz sync w connected.conf
 Progress uploaded	Progress uploaded	Postęp wysłany
 No remote progress	No remote progress	Brak zdalnego postępu
 Remote position applied	Remote position applied	Zdalna pozycja użyta
@@ -185,3 +184,34 @@ Confirm remove font	Confirm remove font	Potwierdź usunięcie
 Font removed	Font removed	Czcionka usunięta
 Font removal failed	Font removal failed	Usuwanie nieudane
 User Guide	User Guide	Instrukcja obsługi
+Receive books	Receive books	Odbierz książki
+From Koona Books or a browser	From Koona Books or a browser	Z Koona Books lub przeglądarki
+Progress sync	Progress sync	Synchronizacja
+Save and sign in	Save and sign in	Zapisz i zaloguj
+Server URL	Server URL	URL serwera
+Wi-Fi is off	Wi-Fi is off	Wi-Fi jest wyłączone
+Turn Wi-Fi on in Quick Settings, then open this again.	Turn Wi-Fi on in Quick Settings, then open this again.	Włącz Wi-Fi w szybkich ustawieniach i otwórz to ponownie.
+Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Urządzenia, +, Shanling Q2, ten adres
+Browser	Browser	Przeglądarka
+Waiting for books	Waiting for books	Czekam na książki
+Received	Received	Odebrano
+Books received	Books received	Odebrano książki
+The card is full	The card is full	Karta jest pełna
+Book too large	Book too large	Książka jest za duża
+Not a book Books can open	Not a book Books can open	Books nie otworzy tego pliku
+Name or folder not accepted	Name or folder not accepted	Niedozwolona nazwa lub folder
+Upload interrupted	Upload interrupted	Przerwano wysyłanie
+Cannot open port 8890	Cannot open port 8890	Port 8890 niedostępny
+Signing in...	Signing in...	Logowanie...
+Saved. Signed in	Saved. Signed in	Zapisano. Zalogowano
+Saved. Sync is off	Saved. Sync is off	Zapisano. Sync wył.
+Wrong user or password	Wrong user or password	Zły login lub hasło
+Not a sync server	Not a sync server	To nie serwer sync
+Type the server URL	Type the server URL	Wpisz URL serwera
+Type user and password	Type user and password	Wpisz login i hasło
+Export reading list	Export reading list	Eksportuj listę
+Saved: Reading list.csv	Saved: Reading list.csv	Zapisano: Reading list.csv
+Cannot save reading list	Cannot save reading list	Nie zapisano listy
+Synced by percentage	Synced by percentage	Synchronizacja wg procentu
+Set up sync in Online	Set up sync in Online	Ustaw sync w Online
+Not a complete book	Not a complete book	Książka niepełna

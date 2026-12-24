@@ -148,7 +148,6 @@ A port of CrossPoint Reader:	A port of CrossPoint Reader:	Chuyển từ CrossPoi
 its EPUB engine, layout and	its EPUB engine, layout and	bộ đọc EPUB, dàn trang và
 fonts, on the Q2's Linux.	fonts, on the Q2's Linux.	phông chữ, trên Linux của Q2.
 MIT license; see LICENSE files	MIT license; see LICENSE files	Giấy phép MIT; xem tệp LICENSE
-Enable sync in connected.conf	Enable sync in connected.conf	Bật đồng bộ trong connected.conf
 Progress uploaded	Progress uploaded	Đã gửi tiến độ
 No remote progress	No remote progress	Máy chủ chưa có tiến độ
 Remote position applied	Remote position applied	Đã lấy vị trí
@@ -272,3 +271,34 @@ Default	Default	Mặc định
 Warm	Warm	Ấm
 Warmer	Warmer	Ấm hơn
 Light only	Light only	Chỉ chế độ sáng
+Receive books	Receive books	Nhận sách
+From Koona Books or a browser	From Koona Books or a browser	Từ Koona Books hoặc trình duyệt
+Progress sync	Progress sync	Đồng bộ tiến độ
+Save and sign in	Save and sign in	Lưu và đăng nhập
+Server URL	Server URL	URL máy chủ
+Wi-Fi is off	Wi-Fi is off	Wi-Fi đang tắt
+Turn Wi-Fi on in Quick Settings, then open this again.	Turn Wi-Fi on in Quick Settings, then open this again.	Bật Wi-Fi trong Cài đặt nhanh rồi mở lại mục này.
+Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Thiết bị, +, Shanling Q2, địa chỉ này
+Browser	Browser	Trình duyệt
+Waiting for books	Waiting for books	Đang chờ sách
+Received	Received	Đã nhận
+Books received	Books received	Đã nhận sách
+The card is full	The card is full	Thẻ nhớ đã đầy
+Book too large	Book too large	Sách quá lớn
+Not a book Books can open	Not a book Books can open	Books không mở được tệp này
+Name or folder not accepted	Name or folder not accepted	Tên hoặc thư mục không hợp lệ
+Upload interrupted	Upload interrupted	Bị ngắt khi đang gửi
+Cannot open port 8890	Cannot open port 8890	Không mở được cổng 8890
+Signing in...	Signing in...	Đang đăng nhập...
+Saved. Signed in	Saved. Signed in	Đã lưu. Đã đăng nhập
+Saved. Sync is off	Saved. Sync is off	Đã lưu. Đồng bộ tắt
+Wrong user or password	Wrong user or password	Sai tên hoặc mật khẩu
+Not a sync server	Not a sync server	Không phải máy chủ sync
+Type the server URL	Type the server URL	Nhập URL máy chủ
+Type user and password	Type user and password	Nhập tên và mật khẩu
+Export reading list	Export reading list	Xuất danh sách đọc
+Saved: Reading list.csv	Saved: Reading list.csv	Đã lưu: Reading list.csv
+Cannot save reading list	Cannot save reading list	Không lưu được danh sách
+Synced by percentage	Synced by percentage	Đồng bộ theo phần trăm
+Set up sync in Online	Set up sync in Online	Cài đồng bộ ở mục Mạng
+Not a complete book	Not a complete book	Sách không đầy đủ

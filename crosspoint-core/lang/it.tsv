@@ -147,7 +147,6 @@ A port of CrossPoint Reader:	A port of CrossPoint Reader:	Un porting di CrossPoi
 its EPUB engine, layout and	its EPUB engine, layout and	motore EPUB, impaginazione e
 fonts, on the Q2's Linux.	fonts, on the Q2's Linux.	caratteri, sul Linux del Q2.
 MIT license; see LICENSE files	MIT license; see LICENSE files	Licenza MIT; vedi i file LICENSE
-Enable sync in connected.conf	Enable sync in connected.conf	Attiva la sync in connected.conf
 Progress uploaded	Progress uploaded	Avanzamento inviato
 No remote progress	No remote progress	Nessun avanzamento remoto
 Remote position applied	Remote position applied	Posizione remota applicata
@@ -185,3 +184,34 @@ Confirm remove font	Confirm remove font	Conferma rimozione
 Font removed	Font removed	Carattere rimosso
 Font removal failed	Font removal failed	Rimozione non riuscita
 User Guide	User Guide	Guida utente
+Receive books	Receive books	Ricevi libri
+From Koona Books or a browser	From Koona Books or a browser	Da Koona Books o da un browser
+Progress sync	Progress sync	Sync progressi
+Save and sign in	Save and sign in	Salva e accedi
+Server URL	Server URL	URL del server
+Wi-Fi is off	Wi-Fi is off	Il Wi-Fi è spento
+Turn Wi-Fi on in Quick Settings, then open this again.	Turn Wi-Fi on in Quick Settings, then open this again.	Attiva il Wi-Fi nelle impostazioni rapide e riapri questa schermata.
+Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Devices, +, Shanling Q2, this address	Koona Books: Dispositivi, +, Shanling Q2, questo indirizzo
+Browser	Browser	Browser
+Waiting for books	Waiting for books	In attesa di libri
+Received	Received	Ricevuti
+Books received	Books received	Libri ricevuti
+The card is full	The card is full	La scheda è piena
+Book too large	Book too large	Libro troppo grande
+Not a book Books can open	Not a book Books can open	Books non può aprire questo file
+Name or folder not accepted	Name or folder not accepted	Nome o cartella non validi
+Upload interrupted	Upload interrupted	Invio interrotto
+Cannot open port 8890	Cannot open port 8890	Porta 8890 non disponibile
+Signing in...	Signing in...	Accesso...
+Saved. Signed in	Saved. Signed in	Salvato. Accesso fatto
+Saved. Sync is off	Saved. Sync is off	Salvato. Sync spenta
+Wrong user or password	Wrong user or password	Utente o password errati
+Not a sync server	Not a sync server	Non è un server di sync
+Type the server URL	Type the server URL	Inserisci l'URL
+Type user and password	Type user and password	Inserisci utente e password
+Export reading list	Export reading list	Esporta elenco
+Saved: Reading list.csv	Saved: Reading list.csv	Salvato: Reading list.csv
+Cannot save reading list	Cannot save reading list	Elenco non salvato
+Synced by percentage	Synced by percentage	Sync per percentuale
+Set up sync in Online	Set up sync in Online	Imposta sync in Online
+Not a complete book	Not a complete book	Libro incompleto

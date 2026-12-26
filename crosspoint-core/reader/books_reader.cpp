@@ -6714,10 +6714,17 @@ int runCardApp(const std::string& bookDir) {
     const bool userGuide=shelf->guideSelected();
     std::string chosen;
     if(userGuide) {
-      shelf->setNotice("Checking userguide...");
+      shelf->setNotice(books::userGuideCurrent(books::userGuidePath(),books::installedQ2PodVersion())?
+          "Opening userguide...":"Checking userguide...");
       shelf->present();
       std::string error;
-      chosen=books::openUserGuide(error);
+      // Smart Wi-Fi may have the radio off, and a full-screen app can't wake
+      // it: with no link the last download opens at once, with no attempt to
+      // connect, and the check waits for an open with Wi-Fi on.
+      chosen=books::openUserGuide(error,[](const books::HttpSink& sink,const std::string& etag) {
+        return books::localNetworkAddress().empty()?books::HttpResponse{0,0,books::userGuideNoLink}:
+            books::downloadUserGuideEpub(sink,etag);
+      });
       if(interrupted)break;
       if(chosen.empty()) {
         shelf->setNotice(error);

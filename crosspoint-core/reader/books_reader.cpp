@@ -6714,7 +6714,8 @@ int runCardApp(const std::string& bookDir) {
     const bool userGuide=shelf->guideSelected();
     std::string chosen;
     if(userGuide) {
-      shelf->setNotice("Checking userguide...");
+      shelf->setNotice(books::userGuideCurrent(books::userGuidePath(),books::installedQ2PodVersion())?
+          "Opening userguide...":"Checking userguide...");
       shelf->present();
       std::string error;
       chosen=books::openUserGuide(error);

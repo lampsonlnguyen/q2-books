@@ -20,6 +20,10 @@ static books::HttpResponse fetch(const books::HttpSink& sink,const std::string& 
   return {200,payload.size(),{},remoteEtag};
 }
 
+static books::HttpResponse noLink(const books::HttpSink&,const std::string&) {
+  return {0,0,books::userGuideNoLink};
+}
+
 static std::string read(const std::string& path) {
   std::ifstream file(path,std::ios::binary);
   return {std::istreambuf_iterator<char>(file),{}};
@@ -48,7 +52,8 @@ int main() {
   assert(books::installedQ2PodVersion().empty());
   std::string error;
   online=false;
-  assert(books::openUserGuide(error,fetch).empty() && !error.empty());
+  assert(books::openUserGuide(error,fetch).empty() && error=="Userguide unavailable");
+  assert(books::openUserGuide(error,noLink).empty() && error==books::userGuideNoLink);
 
   online=true;
   remoteEtag="\"guide-1\"";
@@ -106,6 +111,7 @@ int main() {
   // still due once back online.
   install(player,"2.1.2",5000);
   assert(books::openUserGuide(error,fetch)==path && !error.empty() && read(path)==latest && requests==2);
+  assert(books::openUserGuide(error,noLink)==path && read(path)==latest && requests==2);
   online=true;
   remoteEtag="\"guide-3\"";
   payload=books::buildTxtEpub("Guide.txt","Third edition, longer");

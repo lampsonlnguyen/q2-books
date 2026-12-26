@@ -22,6 +22,7 @@
 namespace books {
 inline constexpr char userGuideLabel[]="User Guide";
 inline constexpr char userGuideSubtitle[]="Q2 Pod";
+inline constexpr char userGuideNoLink[]="Wi-Fi is off";  // a menu text, translated
 inline constexpr size_t userGuideMaxBytes=32u*1024u*1024u;
 
 inline bool validUserGuideEpub(const std::string& path) {
@@ -198,6 +199,7 @@ inline std::string openUserGuide(std::string& error,
     return path;
   }
   if(writeFailed || httpAborted())error="Cannot save userguide";
+  else if(response.error==userGuideNoLink)error=response.error;
   else if(!response.ok() || response.status!=200)error="Userguide unavailable";
   else if(!validUserGuideEpub(temporary))error="Invalid userguide";
   else if(cached && sameUserGuide(path,temporary)) {

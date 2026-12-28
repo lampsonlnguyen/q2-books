@@ -37,7 +37,6 @@ Save position	Save position
 Use remote position	Use remote position	
 To Clippings	To Clippings	
 installed	installed	
-Wheel: scroll  Center: select	Wheel: scroll  Center: select	
 Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	
 Reading settings not saved	Reading settings not saved	
 Bookmark saved	Bookmark saved	
@@ -47,25 +46,14 @@ Cannot write Clippings	Cannot write Clippings
 Selected font file missing	Selected font file missing	
 Font file not installed	Font file not installed	
 Go to percent	Go to percent	
-Wheel: 1%   Keys: 10%	Wheel: 1%   Keys: 10%	
-Center: go   Back: cancel	Center: go   Back: cancel	
-Any key: back	Any key: back	
-Center: on/off   Back: settings	Center: on/off   Back: settings	
 None installed.	None installed.	
 Put StarDict folders in	Put StarDict folders in	
 Links and footnotes	Links and footnotes	
 No links on this page	No links on this page	
-Wheel: pick  Center: go	Wheel: pick  Center: go	
-Back: close   Center: jump	Back: close   Center: jump	
-Back: selected text	Back: selected text	
 No match in the dictionaries	No match in the dictionaries	
-Wheel: more  Back: selected text	Wheel: more  Back: selected text	
 Footnote	Footnote	
 No bookmarks yet	No bookmarks yet	
 No chapters	No chapters	
-Wheel: select  Center: go  Back: settings	Wheel: select  Center: go  Back: settings	
-Wheel: word   Center: start	Wheel: word   Center: start	
-Wheel: extend  Center: actions	Wheel: extend  Center: actions	
 Highlight	Highlight	
 Define	Define	
 Remove	Remove	
@@ -74,27 +62,15 @@ Page text unavailable	Page text unavailable
 Current book	Current book	
 No books yet	No books yet	
 Continue reading	Continue reading	
-Hold Centre to browse	Hold Centre to browse	Hold Centre to browse
 Browse files	Browse files	
-Sort: 	Sort: 	
 Title A-Z	Title A-Z	
 Recently read	Recently read	
 Recently added	Recently added	
 Folders	Folders	
 Online	Online	
-Search | Online	Search | Online	
-OK: open   Back: exit	OK: open   Back: exit	
-OK: open   Back: home	OK: open   Back: home	
-OK: open   Back: up	OK: open   Back: up	
-OK: open/get   Back: prev	OK: open/get   Back: prev	
-OK: press   Back: close	OK: press   Back: close	
-No EPUB books found	No EPUB books found	
-No matching books	No matching books	
 No EPUBs or folders	No EPUBs or folders	
-Back: leave catalog	Back: leave catalog	
 Search library	Search library	
 Search catalog	Search catalog	
-Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	
 Search this catalog	Search this catalog	
 More results	More results	
 Loading catalog...	Loading catalog...	
@@ -102,9 +78,6 @@ Downloading EPUB...	Downloading EPUB...
 EPUB downloaded to Books/Online	EPUB downloaded to Books/Online	
 Searching...	Searching...	
 No results	No results	
-Opening EPUB...	Opening EPUB...	
-Cannot read this EPUB	Cannot read this EPUB	
-Set .books/connected.conf	Set .books/connected.conf	
 Type a search first	Type a search first	
 This catalog has no search	This catalog has no search	
 Connected library	Connected library	
@@ -128,7 +101,6 @@ Server saved	Server saved
 Server deleted	Server deleted	
 Add OPDS server	Add OPDS server	Add OPDS server
 Up to 8 servers	Up to 8 servers	
-OK: edit   Back: cancel	OK: edit   Back: cancel	
 Type the catalog URL	Type the catalog URL	
 URL must start http:// or https://	URL must start http:// or https://	
 Password needs a user	Password needs a user	
@@ -139,8 +111,6 @@ Book details	Book details
 No description	No description	
 On the card	On the card	
 Already on the card	Already on the card	
-OK: download   Back: list	OK: download   Back: list	
-OK: show on card   Back: list	OK: show on card   Back: list	
 Loading...	Loading...	
 An ebook reader for Q2 Pod	An ebook reader for Q2 Pod	
 on the Shanling Q2.	on the Shanling Q2.	
@@ -162,8 +132,6 @@ Go to the server's 	Go to the server's
 Upload this Q2's 	Upload this Q2's 	
 Keep and upload 	Keep and upload 	
 Books	Books	
-Copy EPUBs to /Books	Copy EPUBs to /Books	
-Tap title to edit search	Tap title to edit search	
 Untitled	Untitled	
 Cannot hash EPUB	Cannot hash EPUB	
 Cannot map text position	Cannot map text position	
@@ -198,16 +166,12 @@ Options	Options	Options
 Sort	Sort	Sort
 Browse Style	Browse Style	Browse Style
 Font Store	Font Store	Font Store
-Library View	Library View	Library View
 Cover Flow	Cover Flow	Cover Flow
 List View	List View	List View
 Grid View	Grid View	Grid View
 Cannot save setting	Cannot save setting	Cannot save setting
-Fonts	Fonts	Fonts
-Installed	Installed	Installed
 Downloading font...	Downloading font...	Downloading font...
 Font installed	Font installed	Font installed
-Already installed	Already installed	Already installed
 Font download failed	Font download failed	Font download failed
 Remove font	Remove font	Remove font
 Confirm remove font	Confirm remove font	Confirm remove font
@@ -302,3 +266,28 @@ Cannot save reading list	Cannot save reading list	Cannot save reading list
 Synced by percentage	Synced by percentage	Synced by percentage
 Set up sync in Online	Set up sync in Online	Set up sync in Online
 Not a complete book	Not a complete book	Not a complete book
+Cover Flow settings	Cover Flow settings	Cover Flow settings
+Cover size	Cover size	Cover size
+Spacing	Spacing	Spacing
+Reflections	Reflections	Reflections
+Animation	Animation	Animation
+Small	Small	Small
+Large	Large	Large
+Narrow	Narrow	Narrow
+Wide	Wide	Wide
+Strong	Strong	Strong
+Slow	Slow	Slow
+Fast	Fast	Fast
+Reset to defaults	Reset to defaults	Reset to defaults
+Smooth text	Smooth text	Smooth text
+Time left	Time left	Time left
+Sync highlights	Sync highlights	Sync highlights
+Syncing highlights...	Syncing highlights...	Syncing highlights...
+Highlights are in step	Highlights are in step	Highlights are in step
+Highlights need a Kavita server	Highlights need a Kavita server	Highlights need a Kavita server
+Only EPUB highlights sync	Only EPUB highlights sync	Only EPUB highlights sync
+Kavita does not have this file	Kavita does not have this file	Kavita does not have this file
+Kavita refused the key	Kavita refused the key	Kavita refused the key
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer
+Sync stopped	Sync stopped	Sync stopped
+Cannot save highlights	Cannot save highlights	Cannot save highlights

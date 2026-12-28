@@ -156,6 +156,15 @@ class SmoothGlyphs final : public GfxRenderer::GlyphHook {
 #endif
   }
 
+  // Skip mode: whether a page also has text that stays CrossPoint's, whose
+  // edges come from its grey planes.
+  void other(uint32_t cp) override { others_ = others_ || cp > 0x20; }
+  bool takeOthers() {
+    const bool seen = others_;
+    others_ = false;
+    return seen;
+  }
+
   void draw(const EpdFontData* font, uint32_t cp, int penX, int baselineY) override {
 #if BOOKS_HAVE_FREETYPE
     auto it = entries_.find(font);
@@ -249,6 +258,7 @@ class SmoothGlyphs final : public GfxRenderer::GlyphHook {
 #endif
   static constexpr size_t kCacheMax = 2048;
   double lastTopDiff_ = 0;
+  bool others_ = false;
   const HalDisplay& display_;
 };
 

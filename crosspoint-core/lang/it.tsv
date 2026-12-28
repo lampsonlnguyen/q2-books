@@ -37,7 +37,6 @@ Save position	Save position	Salva posizione
 Use remote position	Use remote position	Usa posizione
 To Clippings	To Clippings	In Clippings
 installed	installed	installati
-Wheel: scroll  Center: select	Wheel: scroll  Center: select	Rotella: scorri  Centro: scegli
 Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	Oltre 2 min inattivo serve Smart Awake
 Reading settings not saved	Reading settings not saved	Impostazioni non salvate
 Bookmark saved	Bookmark saved	Segnalibro salvato
@@ -47,25 +46,14 @@ Cannot write Clippings	Cannot write Clippings	Impossibile scrivere Clippings
 Selected font file missing	Selected font file missing	Carattere scelto mancante
 Font file not installed	Font file not installed	Carattere non installato
 Go to percent	Go to percent	Vai alla percentuale
-Wheel: 1%   Keys: 10%	Wheel: 1%   Keys: 10%	Rotella: 1%   Tasti: 10%
-Center: go   Back: cancel	Center: go   Back: cancel	Centro: vai   Indietro: annulla
-Any key: back	Any key: back	Un tasto: indietro
-Center: on/off   Back: settings	Center: on/off   Back: settings	Centro: sì/no   Indietro: impostazioni
 None installed.	None installed.	Nessuno installato.
 Put StarDict folders in	Put StarDict folders in	Metti le cartelle StarDict in
 Links and footnotes	Links and footnotes	Link e note
 No links on this page	No links on this page	Nessun link in questa pagina
-Wheel: pick  Center: go	Wheel: pick  Center: go	Rotella: scegli  Centro: vai
-Back: close   Center: jump	Back: close   Center: jump	Indietro: chiudi   Centro: salta
-Back: selected text	Back: selected text	Indietro: testo scelto
 No match in the dictionaries	No match in the dictionaries	Nessun risultato nei dizionari
-Wheel: more  Back: selected text	Wheel: more  Back: selected text	Rotella: altro  Indietro: testo scelto
 Footnote	Footnote	Nota
 No bookmarks yet	No bookmarks yet	Ancora nessun segnalibro
 No chapters	No chapters	Nessun capitolo
-Wheel: select  Center: go  Back: settings	Wheel: select  Center: go  Back: settings	Rotella: scegli  Centro: vai  Indietro: impostazioni
-Wheel: word   Center: start	Wheel: word   Center: start	Rotella: parola   Centro: inizia
-Wheel: extend  Center: actions	Wheel: extend  Center: actions	Rotella: estendi  Centro: azioni
 Highlight	Highlight	Evidenzia
 Define	Define	Definisci
 Remove	Remove	Rimuovi
@@ -75,25 +63,14 @@ Current book	Current book	Libro attuale
 No books yet	No books yet	Ancora nessun libro
 Continue reading	Continue reading	Continua a leggere
 Browse files	Browse files	Sfoglia file
-Sort: 	Sort: 	Ordine: 
 Title A-Z	Title A-Z	Titolo A-Z
 Recently read	Recently read	Letti di recente
 Recently added	Recently added	Aggiunti di recente
 Folders	Folders	Cartelle
 Online	Online	Online
-Search | Online	Search | Online	Cerca | Online
-OK: open   Back: exit	OK: open   Back: exit	OK: apri   Indietro: esci
-OK: open   Back: home	OK: open   Back: home	OK: apri   Indietro: home
-OK: open   Back: up	OK: open   Back: up	OK: apri   Indietro: su
-OK: open/get   Back: prev	OK: open/get   Back: prev	OK: apri/scarica   Indietro: prec.
-OK: press   Back: close	OK: press   Back: close	OK: premi   Indietro: chiudi
-No EPUB books found	No EPUB books found	Nessun libro EPUB
-No matching books	No matching books	Nessun libro trovato
 No EPUBs or folders	No EPUBs or folders	Nessun EPUB o cartella
-Back: leave catalog	Back: leave catalog	Indietro: esci dal catalogo
 Search library	Search library	Cerca in libreria
 Search catalog	Search catalog	Cerca nel catalogo
-Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Rotella: tasto   Centro: premi   Ancora: lettera dopo
 Search this catalog	Search this catalog	Cerca in questo catalogo
 More results	More results	Altri risultati
 Loading catalog...	Loading catalog...	Carico il catalogo...
@@ -101,9 +78,6 @@ Downloading EPUB...	Downloading EPUB...	Scarico l'EPUB...
 EPUB downloaded to Books/Online	EPUB downloaded to Books/Online	EPUB scaricato in Books/Online
 Searching...	Searching...	Ricerca...
 No results	No results	Nessun risultato
-Opening EPUB...	Opening EPUB...	Apro l'EPUB...
-Cannot read this EPUB	Cannot read this EPUB	EPUB illeggibile
-Set .books/connected.conf	Set .books/connected.conf	Crea .books/connected.conf
 Type a search first	Type a search first	Scrivi prima una ricerca
 This catalog has no search	This catalog has no search	Catalogo senza ricerca
 Connected library	Connected library	Libreria collegata
@@ -127,7 +101,6 @@ Server saved	Server saved	Server salvato
 Server deleted	Server deleted	Server eliminato
 Add OPDS server	Add OPDS server	Aggiungi server OPDS
 Up to 8 servers	Up to 8 servers	Al massimo 8 server
-OK: edit   Back: cancel	OK: edit   Back: cancel	OK: modifica   Indietro: annulla
 Type the catalog URL	Type the catalog URL	Scrivi l'URL del catalogo
 URL must start http:// or https://	URL must start http:// or https://	L'URL deve iniziare con http:// o https://
 Password needs a user	Password needs a user	La password vuole un utente
@@ -138,8 +111,6 @@ Book details	Book details	Dettagli libro
 No description	No description	Nessuna descrizione
 On the card	On the card	Sulla scheda
 Already on the card	Already on the card	Già sulla scheda
-OK: download   Back: list	OK: download   Back: list	OK: scarica   Indietro: elenco
-OK: show on card   Back: list	OK: show on card   Back: list	OK: mostra   Indietro: elenco
 Loading...	Loading...	Caricamento...
 An ebook reader for Q2 Pod	An ebook reader for Q2 Pod	Un lettore di ebook per Q2 Pod
 on the Shanling Q2.	on the Shanling Q2.	sullo Shanling Q2.
@@ -160,30 +131,26 @@ The server's position is older.	The server's position is older.	La posizione del
 Go to the server's 	Go to the server's 	Vai a quella del server 
 Upload this Q2's 	Upload this Q2's 	Invia quella del Q2 
 Keep and upload 	Keep and upload 	Tieni e invia 
-Copy EPUBs to /Books	Copy EPUBs to /Books	Copia gli EPUB in /Books
-Tap title to edit search	Tap title to edit search	Tocca il titolo per cercare
 Untitled	Untitled	Senza titolo
 Too many servers	Too many servers	Troppi server
 Options	Options	Opzioni
 Sort	Sort	Ordinamento
 Browse Style	Browse Style	Vista libreria
 Font Store	Font Store	Negozio caratteri
-Library View	Library View	Vista biblioteca
 Cover Flow	Cover Flow	Carosello copertine
 List View	List View	Vista elenco
 Grid View	Grid View	Vista a griglia
 Cannot save setting	Cannot save setting	Impossibile salvare l’impostazione
-Fonts	Fonts	Caratteri
-Installed	Installed	Installato
 Downloading font...	Downloading font...	Download carattere...
 Font installed	Font installed	Carattere installato
-Already installed	Already installed	Già installato
 Font download failed	Font download failed	Download non riuscito
 Remove font	Remove font	Rimuovi carattere
 Confirm remove font	Confirm remove font	Conferma rimozione
 Font removed	Font removed	Carattere rimosso
 Font removal failed	Font removal failed	Rimozione non riuscita
 User Guide	User Guide	Guida utente
+min	min	min
+Default	Default	Normale
 Receive books	Receive books	Ricevi libri
 From Koona Books or a browser	From Koona Books or a browser	Da Koona Books o da un browser
 Progress sync	Progress sync	Sync progressi
@@ -215,3 +182,28 @@ Cannot save reading list	Cannot save reading list	Elenco non salvato
 Synced by percentage	Synced by percentage	Sync per percentuale
 Set up sync in Online	Set up sync in Online	Imposta sync in Online
 Not a complete book	Not a complete book	Libro incompleto
+Cover Flow settings	Cover Flow settings	Impostazioni Cover Flow
+Cover size	Cover size	Dimensione
+Spacing	Spacing	Spaziatura
+Reflections	Reflections	Riflessi
+Animation	Animation	Animazione
+Small	Small	Piccola
+Large	Large	Grande
+Narrow	Narrow	Stretta
+Wide	Wide	Ampia
+Strong	Strong	Forti
+Slow	Slow	Lenta
+Fast	Fast	Veloce
+Reset to defaults	Reset to defaults	Ripristina
+Smooth text	Smooth text	Testo levigato
+Time left	Time left	Tempo rimasto
+Sync highlights	Sync highlights	Sincr. evidenziati
+Syncing highlights...	Syncing highlights...	Sincronizzazione evidenziati...
+Highlights are in step	Highlights are in step	Evidenziati aggiornati
+Highlights need a Kavita server	Highlights need a Kavita server	Servono i server Kavita per gli evidenziati
+Only EPUB highlights sync	Only EPUB highlights sync	Solo evidenziati EPUB
+Kavita does not have this file	Kavita does not have this file	Kavita non ha questo file
+Kavita refused the key	Kavita refused the key	Kavita ha rifiutato la chiave
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Serve Kavita 0.8.8 o successiva
+Sync stopped	Sync stopped	Sincronizzazione interrotta
+Cannot save highlights	Cannot save highlights	Impossibile salvare gli evidenziati

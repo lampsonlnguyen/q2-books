@@ -12,7 +12,10 @@ Add bookmark	Add bookmark	しおりを追加
 Bookmarks	Bookmarks	しおり
 Chapters	Chapters	章一覧
 Page links	Page links	ページ内リンク
+Return link	Return link	リンク元へ戻る
 Select text	Select text	本文を選択
+Sync: upload	Sync: upload	同期: 送信
+Sync: download	Sync: download	同期: 受信
 Focus read	Focus read	集中読書
 Auto turn	Auto turn	自動ページ送り
 Go to %	Go to %	位置へ移動
@@ -21,36 +24,208 @@ Dictionaries	Dictionaries	辞書
 Export notes	Export notes	メモを出力
 On	On	オン
 Off	Off	オフ
+Justify	Justify	両端揃え
+Book default	Book default	書籍の設定
+Save page	Save page	ページを保存
+Saved pages	Saved pages	保存したページ
+Browse book	Browse book	目次を見る
+Footnotes / links	Footnotes / links	脚注/リンク
+Go back	Go back	戻る
+No previous link	No previous link	前のリンクなし
+Highlight / define	Highlight / define	ハイライト/辞書
+Save position	Save position	位置を保存
+Use remote position	Use remote position	サーバーの位置へ
+To Clippings	To Clippings	Clippingsへ
+installed	installed	インストール済み
+Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	2分以上の放置にはSmart Awakeが必要
+Reading settings not saved	Reading settings not saved	読書設定を保存できません
+Bookmark saved	Bookmark saved	しおりを保存しました
+Cannot save bookmark	Cannot save bookmark	しおりを保存できません
+No highlights or bookmarks yet	No highlights or bookmarks yet	ハイライトもしおりもありません
+Cannot write Clippings	Cannot write Clippings	Clippingsに書き込めません
+Font file not installed	Font file not installed	フォントがありません
+Go to percent	Go to percent	位置へ移動
+None installed.	None installed.	未インストール
+Links and footnotes	Links and footnotes	リンクと脚注
+No links on this page	No links on this page	このページにリンクはありません
+No match in the dictionaries	No match in the dictionaries	辞書に見つかりません
+Footnote	Footnote	脚注
+No bookmarks yet	No bookmarks yet	しおりはありません
+No chapters	No chapters	章がありません
+Highlight	Highlight	ハイライト
+Define	Define	辞書を引く
+Remove	Remove	削除
 Cancel	Cancel	キャンセル
+Page text unavailable	Page text unavailable	本文を表示できません
+Current book	Current book	読書中の本
+No books yet	No books yet	本がありません
 Continue reading	Continue reading	続きを読む
 Browse files	Browse files	ファイルを閲覧
+Title A-Z	Title A-Z	タイトル順
+Recently read	Recently read	最近読んだ本
+Recently added	Recently added	最近追加した本
 Folders	Folders	フォルダー
 Online	Online	オンライン
+No EPUBs or folders	No EPUBs or folders	EPUBもフォルダーもありません
 Search library	Search library	本棚を検索
+Search catalog	Search catalog	カタログを検索
+Search this catalog	Search this catalog	このカタログを検索
+More results	More results	さらに表示
+Loading catalog...	Loading catalog...	カタログを読み込み中...
+Downloading EPUB...	Downloading EPUB...	EPUBをダウンロード中...
+Searching...	Searching...	検索中...
+No results	No results	結果なし
+Type a search first	Type a search first	検索語を入力してください
 Catalog servers	Catalog servers	カタログサーバー
+Choose a server to edit	Choose a server to edit	編集するサーバーを選択
+New server	New server	新しいサーバー
+Edit server	Edit server	サーバーを編集
+Edit a server	Edit a server	サーバーを編集
+Name	Name	名前
+User	User	ユーザー
+Password	Password	パスワード
 Save	Save	保存
-Books	Books	書籍
-No books yet	No books yet	本がありません
-Current book	Current book	読書中の本
+Delete server	Delete server	サーバーを削除
+Press again to delete	Press again to delete	もう一度押すと削除
+Server name	Server name	サーバー名
+Catalog URL	Catalog URL	カタログURL
+User name	User name	ユーザー名
+Server saved	Server saved	サーバーを保存しました
+Server deleted	Server deleted	サーバーを削除しました
+Add OPDS server	Add OPDS server	OPDSサーバーを追加
+Up to 8 servers	Up to 8 servers	サーバーは8件まで
+Type the catalog URL	Type the catalog URL	カタログURLを入力
+Value too long	Value too long	長すぎます
+Cannot save settings	Cannot save settings	設定を保存できません
+Offline copy	Offline copy	オフラインの控え
 Book details	Book details	書籍情報
+No description	No description	説明なし
+On the card	On the card	カードにあり
+Already on the card	Already on the card	すでにカードにあります
+Loading...	Loading...	読み込み中...
+Progress uploaded	Progress uploaded	進み具合を送信しました
+No remote progress	No remote progress	サーバーに記録がありません
+Remote position applied	Remote position applied	サーバーの位置を開きました
+Reading positions differ	Reading positions differ	読書位置が異なります
+Books	Books	書籍
+Untitled	Untitled	無題
+Cannot hash EPUB	Cannot hash EPUB	EPUBを識別できません
+Could not update page layout	Could not update page layout	レイアウトを更新できません
+Connection unavailable	Connection unavailable	接続できません
+Selecting text	Selecting text	範囲を選択中
+Choose a word	Choose a word	単語を選択
 Options	Options	オプション
 Sort	Sort	並び替え
 Browse Style	Browse Style	表示形式
 Font Store	Font Store	フォントストア
-Library View	Library View	ライブラリ表示
 Cover Flow	Cover Flow	表紙カルーセル
 List View	List View	リスト表示
 Grid View	Grid View	グリッド表示
 Cannot save setting	Cannot save setting	設定を保存できません
-Fonts	Fonts	フォント
-Installed	Installed	インストール済み
 Downloading font...	Downloading font...	ダウンロード中...
 Font installed	Font installed	フォントを追加しました
-Already installed	Already installed	インストール済み
 Font download failed	Font download failed	ダウンロード失敗
 Remove font	Remove font	フォントを削除
 Confirm remove font	Confirm remove font	削除を確認
 Font removed	Font removed	フォントを削除しました
 Font removal failed	Font removal failed	削除失敗
-Add OPDS server	Add OPDS server	OPDSサーバーを追加
 User Guide	User Guide	ユーザーガイド
+Library	Library	ライブラリ
+Favorites	Favorites	お気に入り
+Collections	Collections	コレクション
+Series	Series	シリーズ
+All books	All books	すべての本
+Add favorite	Add favorite	お気に入りに追加
+Remove favorite	Remove favorite	お気に入りを解除
+Collection membership	Collection membership	コレクションに登録
+New collection	New collection	新しいコレクション
+Browse collection	Browse collection	コレクションを見る
+Rename collection	Rename collection	名前を変更
+Confirm delete collection	Confirm delete collection	削除を確認
+Delete collection	Delete collection	コレクションを削除
+No collections	No collections	コレクションなし
+Cannot save collections	Cannot save collections	保存できません
+Collection name unavailable	Collection name unavailable	この名前は使えません
+Publisher	Publisher	出版社
+Language	Language	言語
+Indexing series...	Indexing series...	シリーズを確認中...
+No series	No series	シリーズなし
+Open book	Open book	本を開く
+Resume reading	Resume reading	続きを読む
+Book fonts	Book fonts	書籍のフォント
+Find in book	Find in book	本文を検索
+Find	Find	検索
+Enter text	Enter text	文字を入力
+Search matches	Search matches	検索結果
+Matches	Matches	検索結果
+No matches	No matches	見つかりません
+Some chapters skipped	Some chapters skipped	一部の章を省きました
+Chapter	Chapter	章
+New search	New search	新しい検索
+Read from here	Read from here	ここから読む
+Reading statistics	Reading statistics	読書の記録
+Reading by book	Reading by book	本ごとの記録
+Streaks and goals	Streaks and goals	連続記録と目標
+By book	By book	本ごと
+Today	Today	今日
+Last 7 days	Last 7 days	過去7日間
+Daily average (7 days)	Daily average (7 days)	1日平均 (7日間)
+Daily minute goal	Daily minute goal	1日の目標時間
+Daily page goal	Daily page goal	1日の目標ページ
+Current streak	Current streak	現在の連続日数
+Longest streak	Longest streak	最長の連続日数
+min	min	分
+sec	sec	秒
+pages	pages	ページ
+finished	finished	冊読了
+days	days	日
+No reading activity	No reading activity	読書の記録がありません
+Could not save goal	Could not save goal	目標を保存できません
+Page warmth	Page warmth	紙の色あい
+Cool	Cool	寒色
+Default	Default	標準
+Warm	Warm	暖色
+Warmer	Warmer	より暖色
+Light only	Light only	ライトのみ
+Receive books	Receive books	本を受信
+From Koona Books or a browser	From Koona Books or a browser	Koona Booksやブラウザーから
+Progress sync	Progress sync	進み具合の同期
+Save and sign in	Save and sign in	保存してサインイン
+Server URL	Server URL	サーバーURL
+Wi-Fi is off	Wi-Fi is off	Wi-Fiがオフです
+Browser	Browser	ブラウザー
+Waiting for books	Waiting for books	受信待ち
+Received	Received	受信しました
+Books received	Books received	本を受信しました
+The card is full	The card is full	カードがいっぱいです
+Book too large	Book too large	本が大きすぎます
+Signing in...	Signing in...	サインイン中...
+Wrong user or password	Wrong user or password	ユーザーかパスワードが違います
+Export reading list	Export reading list	読書リストを書き出す
+Synced by percentage	Synced by percentage	割合で同期しました
+Set up sync in Online	Set up sync in Online	オンラインで同期を設定
+Cover Flow settings	Cover Flow settings	表紙カルーセル設定
+Cover size	Cover size	表紙サイズ
+Spacing	Spacing	間隔
+Reflections	Reflections	映り込み
+Animation	Animation	アニメーション
+Small	Small	小
+Large	Large	大
+Narrow	Narrow	狭い
+Wide	Wide	広い
+Strong	Strong	強い
+Slow	Slow	遅い
+Fast	Fast	速い
+Reset to defaults	Reset to defaults	標準に戻す
+Smooth text	Smooth text	文字を滑らかに
+Time left	Time left	残り時間
+Sync highlights	Sync highlights	ハイライト同期
+Syncing highlights...	Syncing highlights...	ハイライトを同期中...
+Highlights are in step	Highlights are in step	ハイライトは同じです
+Highlights need a Kavita server	Highlights need a Kavita server	ハイライトにはKavitaサーバーが必要
+Only EPUB highlights sync	Only EPUB highlights sync	EPUBのハイライトのみ同期できます
+Kavita does not have this file	Kavita does not have this file	Kavitaにこのファイルはありません
+Kavita refused the key	Kavita refused the key	Kavitaがキーを拒否しました
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Kavita 0.8.8以降が必要です
+Sync stopped	Sync stopped	同期を中止しました
+Cannot save highlights	Cannot save highlights	ハイライトを保存できません

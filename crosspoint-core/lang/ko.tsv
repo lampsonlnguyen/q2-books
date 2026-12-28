@@ -12,7 +12,10 @@ Add bookmark	Add bookmark	책갈피 추가
 Bookmarks	Bookmarks	책갈피
 Chapters	Chapters	장 목록
 Page links	Page links	페이지 링크
+Return link	Return link	링크 이전 위치
 Select text	Select text	텍스트 선택
+Sync: upload	Sync: upload	동기화: 올리기
+Sync: download	Sync: download	동기화: 받기
 Focus read	Focus read	집중 읽기
 Auto turn	Auto turn	자동 페이지 넘김
 Go to %	Go to %	읽기 위치 이동
@@ -21,36 +24,208 @@ Dictionaries	Dictionaries	사전
 Export notes	Export notes	메모 내보내기
 On	On	켜기
 Off	Off	끄기
+Justify	Justify	양쪽 맞춤
+Book default	Book default	책 기본값
+Save page	Save page	페이지 저장
+Saved pages	Saved pages	저장한 페이지
+Browse book	Browse book	목차 보기
+Footnotes / links	Footnotes / links	각주 / 링크
+Go back	Go back	뒤로
+No previous link	No previous link	이전 링크 없음
+Highlight / define	Highlight / define	강조 / 사전
+Save position	Save position	위치 저장
+Use remote position	Use remote position	서버 위치 사용
+To Clippings	To Clippings	Clippings에 저장
+installed	installed	설치됨
+Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	2분 이상 두려면 Smart Awake 필요
+Reading settings not saved	Reading settings not saved	읽기 설정을 저장하지 못함
+Bookmark saved	Bookmark saved	책갈피 저장됨
+Cannot save bookmark	Cannot save bookmark	책갈피를 저장할 수 없음
+No highlights or bookmarks yet	No highlights or bookmarks yet	강조나 책갈피가 없음
+Cannot write Clippings	Cannot write Clippings	Clippings에 쓸 수 없음
+Font file not installed	Font file not installed	글꼴이 설치되지 않음
+Go to percent	Go to percent	퍼센트로 이동
+None installed.	None installed.	설치된 항목 없음
+Links and footnotes	Links and footnotes	링크와 각주
+No links on this page	No links on this page	이 페이지에 링크 없음
+No match in the dictionaries	No match in the dictionaries	사전에 없음
+Footnote	Footnote	각주
+No bookmarks yet	No bookmarks yet	책갈피 없음
+No chapters	No chapters	장 없음
+Highlight	Highlight	강조
+Define	Define	뜻 찾기
+Remove	Remove	제거
 Cancel	Cancel	취소
+Page text unavailable	Page text unavailable	본문을 표시할 수 없음
+Current book	Current book	읽는 중인 책
+No books yet	No books yet	도서가 없습니다
 Continue reading	Continue reading	계속 읽기
 Browse files	Browse files	파일 찾아보기
+Title A-Z	Title A-Z	제목순
+Recently read	Recently read	최근 읽은 책
+Recently added	Recently added	최근 추가한 책
 Folders	Folders	폴더
 Online	Online	온라인
+No EPUBs or folders	No EPUBs or folders	EPUB나 폴더 없음
 Search library	Search library	서재 검색
+Search catalog	Search catalog	카탈로그 검색
+Search this catalog	Search this catalog	이 카탈로그 검색
+More results	More results	결과 더 보기
+Loading catalog...	Loading catalog...	카탈로그 불러오는 중...
+Downloading EPUB...	Downloading EPUB...	EPUB 다운로드 중...
+Searching...	Searching...	검색 중...
+No results	No results	결과 없음
+Type a search first	Type a search first	검색어를 입력하세요
 Catalog servers	Catalog servers	카탈로그 서버
+Choose a server to edit	Choose a server to edit	편집할 서버 선택
+New server	New server	새 서버
+Edit server	Edit server	서버 편집
+Edit a server	Edit a server	서버 편집
+Name	Name	이름
+User	User	사용자
+Password	Password	비밀번호
 Save	Save	저장
-Books	Books	도서
-No books yet	No books yet	도서가 없습니다
-Current book	Current book	읽는 중인 책
+Delete server	Delete server	서버 삭제
+Press again to delete	Press again to delete	다시 누르면 삭제
+Server name	Server name	서버 이름
+Catalog URL	Catalog URL	카탈로그 URL
+User name	User name	사용자 이름
+Server saved	Server saved	서버 저장됨
+Server deleted	Server deleted	서버 삭제됨
+Add OPDS server	Add OPDS server	OPDS 서버 추가
+Up to 8 servers	Up to 8 servers	서버는 최대 8개
+Type the catalog URL	Type the catalog URL	카탈로그 URL을 입력하세요
+Value too long	Value too long	값이 너무 김
+Cannot save settings	Cannot save settings	설정을 저장할 수 없음
+Offline copy	Offline copy	오프라인 사본
 Book details	Book details	도서 정보
+No description	No description	설명 없음
+On the card	On the card	카드에 있음
+Already on the card	Already on the card	이미 카드에 있음
+Loading...	Loading...	불러오는 중...
+Progress uploaded	Progress uploaded	진행 상황 올림
+No remote progress	No remote progress	서버에 진행 상황 없음
+Remote position applied	Remote position applied	서버 위치로 이동함
+Reading positions differ	Reading positions differ	읽던 위치가 다름
+Books	Books	도서
+Untitled	Untitled	제목 없음
+Cannot hash EPUB	Cannot hash EPUB	EPUB를 식별할 수 없음
+Could not update page layout	Could not update page layout	페이지 배치를 바꿀 수 없음
+Connection unavailable	Connection unavailable	연결할 수 없음
+Selecting text	Selecting text	텍스트 선택 중
+Choose a word	Choose a word	단어 선택
 Options	Options	옵션
 Sort	Sort	정렬
 Browse Style	Browse Style	탐색 방식
 Font Store	Font Store	글꼴 스토어
-Library View	Library View	라이브러리 보기
 Cover Flow	Cover Flow	표지 캐러셀
 List View	List View	목록 보기
 Grid View	Grid View	격자 보기
 Cannot save setting	Cannot save setting	설정을 저장할 수 없습니다
-Fonts	Fonts	글꼴
-Installed	Installed	설치됨
 Downloading font...	Downloading font...	글꼴 다운로드 중...
 Font installed	Font installed	글꼴 설치됨
-Already installed	Already installed	이미 설치됨
 Font download failed	Font download failed	다운로드 실패
 Remove font	Remove font	글꼴 삭제
 Confirm remove font	Confirm remove font	삭제 확인
 Font removed	Font removed	글꼴 삭제됨
 Font removal failed	Font removal failed	삭제 실패
-Add OPDS server	Add OPDS server	OPDS 서버 추가
 User Guide	User Guide	사용자 안내서
+Library	Library	서재
+Favorites	Favorites	즐겨찾기
+Collections	Collections	모음
+Series	Series	시리즈
+All books	All books	모든 책
+Add favorite	Add favorite	즐겨찾기 추가
+Remove favorite	Remove favorite	즐겨찾기 해제
+Collection membership	Collection membership	모음에 넣기
+New collection	New collection	새 모음
+Browse collection	Browse collection	모음 보기
+Rename collection	Rename collection	모음 이름 변경
+Confirm delete collection	Confirm delete collection	모음 삭제 확인
+Delete collection	Delete collection	모음 삭제
+No collections	No collections	모음 없음
+Cannot save collections	Cannot save collections	모음을 저장할 수 없음
+Collection name unavailable	Collection name unavailable	사용할 수 없는 이름
+Publisher	Publisher	출판사
+Language	Language	언어
+Indexing series...	Indexing series...	시리즈 확인 중...
+No series	No series	시리즈 없음
+Open book	Open book	책 열기
+Resume reading	Resume reading	이어서 읽기
+Book fonts	Book fonts	책 글꼴
+Find in book	Find in book	책에서 찾기
+Find	Find	찾기
+Enter text	Enter text	텍스트 입력
+Search matches	Search matches	검색 결과
+Matches	Matches	검색 결과
+No matches	No matches	일치 항목 없음
+Some chapters skipped	Some chapters skipped	일부 장을 건너뜀
+Chapter	Chapter	장
+New search	New search	새 검색
+Read from here	Read from here	여기서부터 읽기
+Reading statistics	Reading statistics	독서 통계
+Reading by book	Reading by book	책별 독서
+Streaks and goals	Streaks and goals	연속 기록과 목표
+By book	By book	책별
+Today	Today	오늘
+Last 7 days	Last 7 days	최근 7일
+Daily average (7 days)	Daily average (7 days)	하루 평균 (7일)
+Daily minute goal	Daily minute goal	하루 시간 목표
+Daily page goal	Daily page goal	하루 쪽수 목표
+Current streak	Current streak	현재 연속 기록
+Longest streak	Longest streak	최장 연속 기록
+min	min	분
+sec	sec	초
+pages	pages	쪽
+finished	finished	권 완독
+days	days	일
+No reading activity	No reading activity	독서 기록 없음
+Could not save goal	Could not save goal	목표를 저장할 수 없음
+Page warmth	Page warmth	페이지 색온도
+Cool	Cool	차갑게
+Default	Default	기본
+Warm	Warm	따뜻하게
+Warmer	Warmer	더 따뜻하게
+Light only	Light only	밝은 화면만
+Receive books	Receive books	책 받기
+From Koona Books or a browser	From Koona Books or a browser	Koona Books나 브라우저에서
+Progress sync	Progress sync	진행 상황 동기화
+Save and sign in	Save and sign in	저장하고 로그인
+Server URL	Server URL	서버 URL
+Wi-Fi is off	Wi-Fi is off	Wi-Fi가 꺼져 있음
+Browser	Browser	브라우저
+Waiting for books	Waiting for books	책 기다리는 중
+Received	Received	받음
+Books received	Books received	책을 받음
+The card is full	The card is full	카드가 가득 참
+Book too large	Book too large	책이 너무 큼
+Signing in...	Signing in...	로그인 중...
+Wrong user or password	Wrong user or password	사용자나 비밀번호가 틀림
+Export reading list	Export reading list	독서 목록 내보내기
+Synced by percentage	Synced by percentage	퍼센트로 동기화됨
+Set up sync in Online	Set up sync in Online	온라인에서 동기화 설정
+Cover Flow settings	Cover Flow settings	Cover Flow 설정
+Cover size	Cover size	표지 크기
+Spacing	Spacing	간격
+Reflections	Reflections	반사
+Animation	Animation	애니메이션
+Small	Small	작게
+Large	Large	크게
+Narrow	Narrow	좁게
+Wide	Wide	넓게
+Strong	Strong	강하게
+Slow	Slow	느리게
+Fast	Fast	빠르게
+Reset to defaults	Reset to defaults	기본값으로 재설정
+Smooth text	Smooth text	부드러운 글자
+Time left	Time left	남은 시간
+Sync highlights	Sync highlights	강조 동기화
+Syncing highlights...	Syncing highlights...	강조 동기화 중...
+Highlights are in step	Highlights are in step	강조가 이미 같음
+Highlights need a Kavita server	Highlights need a Kavita server	강조에는 Kavita 서버 필요
+Only EPUB highlights sync	Only EPUB highlights sync	EPUB 강조만 동기화 가능
+Kavita does not have this file	Kavita does not have this file	Kavita에 이 파일이 없음
+Kavita refused the key	Kavita refused the key	Kavita가 키를 거부함
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Kavita 0.8.8 이상 필요
+Sync stopped	Sync stopped	동기화 중단됨
+Cannot save highlights	Cannot save highlights	강조를 저장할 수 없음

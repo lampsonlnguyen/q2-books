@@ -12,7 +12,10 @@ Add bookmark	Add bookmark	เพิ่มที่คั่นหน้า
 Bookmarks	Bookmarks	ที่คั่นหน้า
 Chapters	Chapters	บท
 Page links	Page links	ลิงก์ในหน้า
+Return link	Return link	กลับจากลิงก์
 Select text	Select text	เลือกข้อความ
+Sync: upload	Sync: upload	ซิงค์: อัปโหลด
+Sync: download	Sync: download	ซิงค์: ดาวน์โหลด
 Focus read	Focus read	อ่านแบบมีสมาธิ
 Auto turn	Auto turn	เปลี่ยนหน้าอัตโนมัติ
 Go to %	Go to %	ไปยังตำแหน่ง
@@ -21,36 +24,208 @@ Dictionaries	Dictionaries	พจนานุกรม
 Export notes	Export notes	ส่งออกโน้ต
 On	On	เปิด
 Off	Off	ปิด
+Justify	Justify	เต็มแนว
+Book default	Book default	ตามหนังสือ
+Save page	Save page	บันทึกหน้า
+Saved pages	Saved pages	หน้าที่บันทึก
+Browse book	Browse book	ดูสารบัญ
+Footnotes / links	Footnotes / links	เชิงอรรถ/ลิงก์
+Go back	Go back	ย้อนกลับ
+No previous link	No previous link	ไม่มีลิงก์ก่อนหน้า
+Highlight / define	Highlight / define	ไฮไลต์/ความหมาย
+Save position	Save position	บันทึกตำแหน่ง
+Use remote position	Use remote position	ใช้ตำแหน่งบนเซิร์ฟเวอร์
+To Clippings	To Clippings	ไปยัง Clippings
+installed	installed	ติดตั้งแล้ว
+Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	หากไม่แตะเกิน 2 นาที ต้องเปิด Smart Awake
+Reading settings not saved	Reading settings not saved	บันทึกการตั้งค่าการอ่านไม่ได้
+Bookmark saved	Bookmark saved	บันทึกที่คั่นแล้ว
+Cannot save bookmark	Cannot save bookmark	บันทึกที่คั่นไม่ได้
+No highlights or bookmarks yet	No highlights or bookmarks yet	ยังไม่มีไฮไลต์หรือที่คั่น
+Cannot write Clippings	Cannot write Clippings	เขียน Clippings ไม่ได้
+Font file not installed	Font file not installed	ยังไม่ได้ติดตั้งฟอนต์
+Go to percent	Go to percent	ไปที่เปอร์เซ็นต์
+None installed.	None installed.	ยังไม่ได้ติดตั้ง
+Links and footnotes	Links and footnotes	ลิงก์และเชิงอรรถ
+No links on this page	No links on this page	ไม่มีลิงก์ในหน้านี้
+No match in the dictionaries	No match in the dictionaries	ไม่พบในพจนานุกรม
+Footnote	Footnote	เชิงอรรถ
+No bookmarks yet	No bookmarks yet	ยังไม่มีที่คั่น
+No chapters	No chapters	ไม่มีบท
+Highlight	Highlight	ไฮไลต์
+Define	Define	ความหมาย
+Remove	Remove	ลบออก
 Cancel	Cancel	ยกเลิก
+Page text unavailable	Page text unavailable	แสดงข้อความหน้านี้ไม่ได้
+Current book	Current book	หนังสือที่กำลังอ่าน
+No books yet	No books yet	ยังไม่มีหนังสือ
 Continue reading	Continue reading	อ่านต่อ
 Browse files	Browse files	เรียกดูไฟล์
+Title A-Z	Title A-Z	ชื่อ A-Z
+Recently read	Recently read	อ่านล่าสุด
+Recently added	Recently added	เพิ่มล่าสุด
 Folders	Folders	โฟลเดอร์
 Online	Online	ออนไลน์
+No EPUBs or folders	No EPUBs or folders	ไม่มี EPUB หรือโฟลเดอร์
 Search library	Search library	ค้นหาหนังสือ
+Search catalog	Search catalog	ค้นหาในแคตตาล็อก
+Search this catalog	Search this catalog	ค้นหาแคตตาล็อกนี้
+More results	More results	ผลลัพธ์เพิ่มเติม
+Loading catalog...	Loading catalog...	กำลังโหลดแคตตาล็อก...
+Downloading EPUB...	Downloading EPUB...	กำลังดาวน์โหลด EPUB...
+Searching...	Searching...	กำลังค้นหา...
+No results	No results	ไม่พบผลลัพธ์
+Type a search first	Type a search first	พิมพ์คำค้นก่อน
 Catalog servers	Catalog servers	เซิร์ฟเวอร์แค็ตตาล็อก
+Choose a server to edit	Choose a server to edit	เลือกเซิร์ฟเวอร์ที่จะแก้ไข
+New server	New server	เซิร์ฟเวอร์ใหม่
+Edit server	Edit server	แก้ไขเซิร์ฟเวอร์
+Edit a server	Edit a server	แก้ไขเซิร์ฟเวอร์
+Name	Name	ชื่อ
+User	User	ผู้ใช้
+Password	Password	รหัสผ่าน
 Save	Save	บันทึก
-Books	Books	หนังสือ
-No books yet	No books yet	ยังไม่มีหนังสือ
-Current book	Current book	หนังสือที่กำลังอ่าน
+Delete server	Delete server	ลบเซิร์ฟเวอร์
+Press again to delete	Press again to delete	กดอีกครั้งเพื่อลบ
+Server name	Server name	ชื่อเซิร์ฟเวอร์
+Catalog URL	Catalog URL	URL แคตตาล็อก
+User name	User name	ชื่อผู้ใช้
+Server saved	Server saved	บันทึกเซิร์ฟเวอร์แล้ว
+Server deleted	Server deleted	ลบเซิร์ฟเวอร์แล้ว
+Add OPDS server	Add OPDS server	เพิ่มเซิร์ฟเวอร์ OPDS
+Up to 8 servers	Up to 8 servers	ได้สูงสุด 8 เซิร์ฟเวอร์
+Type the catalog URL	Type the catalog URL	พิมพ์ URL แคตตาล็อก
+Value too long	Value too long	ข้อความยาวเกินไป
+Cannot save settings	Cannot save settings	บันทึกการตั้งค่าไม่ได้
+Offline copy	Offline copy	สำเนาออฟไลน์
 Book details	Book details	รายละเอียดหนังสือ
+No description	No description	ไม่มีคำอธิบาย
+On the card	On the card	อยู่ในการ์ด
+Already on the card	Already on the card	มีในการ์ดแล้ว
+Loading...	Loading...	กำลังโหลด...
+Progress uploaded	Progress uploaded	อัปโหลดความคืบหน้าแล้ว
+No remote progress	No remote progress	ไม่มีความคืบหน้าบนเซิร์ฟเวอร์
+Remote position applied	Remote position applied	ใช้ตำแหน่งจากเซิร์ฟเวอร์แล้ว
+Reading positions differ	Reading positions differ	ตำแหน่งการอ่านไม่ตรงกัน
+Books	Books	หนังสือ
+Untitled	Untitled	ไม่มีชื่อ
+Cannot hash EPUB	Cannot hash EPUB	ระบุไฟล์ EPUB ไม่ได้
+Could not update page layout	Could not update page layout	ปรับเลย์เอาต์หน้าไม่ได้
+Connection unavailable	Connection unavailable	เชื่อมต่อไม่ได้
+Selecting text	Selecting text	กำลังเลือกข้อความ
+Choose a word	Choose a word	เลือกคำ
 Options	Options	ตัวเลือก
 Sort	Sort	เรียงลำดับ
 Browse Style	Browse Style	รูปแบบการเรียกดู
 Font Store	Font Store	ร้านแบบอักษร
-Library View	Library View	มุมมองห้องสมุด
 Cover Flow	Cover Flow	เลื่อนปกหนังสือ
 List View	List View	มุมมองรายการ
 Grid View	Grid View	มุมมองตาราง
 Cannot save setting	Cannot save setting	บันทึกการตั้งค่าไม่ได้
-Fonts	Fonts	แบบอักษร
-Installed	Installed	ติดตั้งแล้ว
 Downloading font...	Downloading font...	กำลังดาวน์โหลด...
 Font installed	Font installed	ติดตั้งแบบอักษรแล้ว
-Already installed	Already installed	ติดตั้งแล้ว
 Font download failed	Font download failed	ดาวน์โหลดไม่สำเร็จ
 Remove font	Remove font	ลบแบบอักษร
 Confirm remove font	Confirm remove font	ยืนยันการลบ
 Font removed	Font removed	ลบแบบอักษรแล้ว
 Font removal failed	Font removal failed	ลบไม่สำเร็จ
-Add OPDS server	Add OPDS server	เพิ่มเซิร์ฟเวอร์ OPDS
 User Guide	User Guide	คู่มือผู้ใช้
+Library	Library	คลังหนังสือ
+Favorites	Favorites	รายการโปรด
+Collections	Collections	คอลเลกชัน
+Series	Series	ชุดหนังสือ
+All books	All books	หนังสือทั้งหมด
+Add favorite	Add favorite	เพิ่มเป็นรายการโปรด
+Remove favorite	Remove favorite	เอาออกจากรายการโปรด
+Collection membership	Collection membership	เลือกคอลเลกชัน
+New collection	New collection	คอลเลกชันใหม่
+Browse collection	Browse collection	ดูคอลเลกชัน
+Rename collection	Rename collection	เปลี่ยนชื่อคอลเลกชัน
+Confirm delete collection	Confirm delete collection	ยืนยันการลบคอลเลกชัน
+Delete collection	Delete collection	ลบคอลเลกชัน
+No collections	No collections	ไม่มีคอลเลกชัน
+Cannot save collections	Cannot save collections	บันทึกคอลเลกชันไม่ได้
+Collection name unavailable	Collection name unavailable	ใช้ชื่อนี้ไม่ได้
+Publisher	Publisher	สำนักพิมพ์
+Language	Language	ภาษา
+Indexing series...	Indexing series...	กำลังจัดชุดหนังสือ...
+No series	No series	ไม่มีชุดหนังสือ
+Open book	Open book	เปิดหนังสือ
+Resume reading	Resume reading	อ่านต่อ
+Book fonts	Book fonts	ฟอนต์ของหนังสือ
+Find in book	Find in book	ค้นหาในเล่ม
+Find	Find	ค้นหา
+Enter text	Enter text	พิมพ์ข้อความ
+Search matches	Search matches	ผลการค้นหา
+Matches	Matches	ผลการค้นหา
+No matches	No matches	ไม่พบ
+Some chapters skipped	Some chapters skipped	ข้ามบางบท
+Chapter	Chapter	บท
+New search	New search	ค้นหาใหม่
+Read from here	Read from here	อ่านจากตรงนี้
+Reading statistics	Reading statistics	สถิติการอ่าน
+Reading by book	Reading by book	การอ่านแต่ละเล่ม
+Streaks and goals	Streaks and goals	สถิติต่อเนื่องและเป้าหมาย
+By book	By book	ตามเล่ม
+Today	Today	วันนี้
+Last 7 days	Last 7 days	7 วันล่าสุด
+Daily average (7 days)	Daily average (7 days)	เฉลี่ยต่อวัน (7 วัน)
+Daily minute goal	Daily minute goal	เป้าหมายนาทีต่อวัน
+Daily page goal	Daily page goal	เป้าหมายหน้าต่อวัน
+Current streak	Current streak	ต่อเนื่องปัจจุบัน
+Longest streak	Longest streak	ต่อเนื่องนานที่สุด
+min	min	นาที
+sec	sec	วินาที
+pages	pages	หน้า
+finished	finished	เล่มที่อ่านจบ
+days	days	วัน
+No reading activity	No reading activity	ยังไม่มีการอ่าน
+Could not save goal	Could not save goal	บันทึกเป้าหมายไม่ได้
+Page warmth	Page warmth	โทนสีหน้า
+Cool	Cool	เย็น
+Default	Default	ค่าเริ่มต้น
+Warm	Warm	อุ่น
+Warmer	Warmer	อุ่นมาก
+Light only	Light only	เฉพาะโหมดสว่าง
+Receive books	Receive books	รับหนังสือ
+From Koona Books or a browser	From Koona Books or a browser	จาก Koona Books หรือเบราว์เซอร์
+Progress sync	Progress sync	ซิงค์ความคืบหน้า
+Save and sign in	Save and sign in	บันทึกและลงชื่อเข้าใช้
+Server URL	Server URL	URL เซิร์ฟเวอร์
+Wi-Fi is off	Wi-Fi is off	Wi-Fi ปิดอยู่
+Browser	Browser	เบราว์เซอร์
+Waiting for books	Waiting for books	กำลังรอหนังสือ
+Received	Received	ได้รับแล้ว
+Books received	Books received	ได้รับหนังสือแล้ว
+The card is full	The card is full	การ์ดเต็ม
+Book too large	Book too large	หนังสือใหญ่เกินไป
+Signing in...	Signing in...	กำลังลงชื่อเข้าใช้...
+Wrong user or password	Wrong user or password	ผู้ใช้หรือรหัสผ่านไม่ถูกต้อง
+Export reading list	Export reading list	ส่งออกรายการหนังสือ
+Synced by percentage	Synced by percentage	ซิงค์ตามเปอร์เซ็นต์แล้ว
+Set up sync in Online	Set up sync in Online	ตั้งค่าซิงค์ในเมนูออนไลน์
+Cover Flow settings	Cover Flow settings	ตั้งค่า Cover Flow
+Cover size	Cover size	ขนาดปก
+Spacing	Spacing	ระยะห่าง
+Reflections	Reflections	เงาสะท้อน
+Animation	Animation	ภาพเคลื่อนไหว
+Small	Small	เล็ก
+Large	Large	ใหญ่
+Narrow	Narrow	แคบ
+Wide	Wide	กว้าง
+Strong	Strong	ชัด
+Slow	Slow	ช้า
+Fast	Fast	เร็ว
+Reset to defaults	Reset to defaults	คืนค่าเริ่มต้น
+Smooth text	Smooth text	ตัวอักษรเรียบ
+Time left	Time left	เวลาที่เหลือ
+Sync highlights	Sync highlights	ซิงค์ไฮไลต์
+Syncing highlights...	Syncing highlights...	กำลังซิงค์ไฮไลต์...
+Highlights are in step	Highlights are in step	ไฮไลต์ตรงกันแล้ว
+Highlights need a Kavita server	Highlights need a Kavita server	ไฮไลต์ต้องใช้เซิร์ฟเวอร์ Kavita
+Only EPUB highlights sync	Only EPUB highlights sync	ซิงค์ได้เฉพาะไฮไลต์ EPUB
+Kavita does not have this file	Kavita does not have this file	Kavita ไม่มีไฟล์นี้
+Kavita refused the key	Kavita refused the key	Kavita ไม่ยอมรับคีย์
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	ต้องใช้ Kavita 0.8.8 ขึ้นไป
+Sync stopped	Sync stopped	หยุดซิงค์แล้ว
+Cannot save highlights	Cannot save highlights	บันทึกไฮไลต์ไม่ได้

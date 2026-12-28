@@ -593,7 +593,10 @@ static void renderCharImpl(const GfxRenderer& renderer, GfxRenderer::RenderMode 
         hook->draw(fontData, cp, cursorX, cursorY);
         return;
       }
+      if (renderer.glyphHookMode() == GfxRenderer::GlyphHookMode::Skip) return;
       state = false;  // Erase: CrossPoint's own glyph, in paper
+    } else if (hook && renderer.glyphHookMode() == GfxRenderer::GlyphHookMode::Skip) {
+      hook->other(cp);
     }
   }
   const uint8_t width = glyph->width;

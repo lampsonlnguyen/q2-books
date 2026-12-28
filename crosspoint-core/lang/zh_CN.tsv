@@ -12,7 +12,10 @@ Add bookmark	Add bookmark	添加书签
 Bookmarks	Bookmarks	书签
 Chapters	Chapters	章节
 Page links	Page links	页面链接
+Return link	Return link	返回链接处
 Select text	Select text	选择文本
+Sync: upload	Sync: upload	同步：上传
+Sync: download	Sync: download	同步：下载
 Focus read	Focus read	专注阅读
 Auto turn	Auto turn	自动翻页
 Go to %	Go to %	跳转进度
@@ -21,36 +24,208 @@ Dictionaries	Dictionaries	词典
 Export notes	Export notes	导出笔记
 On	On	开
 Off	Off	关
+Justify	Justify	两端对齐
+Book default	Book default	书籍默认
+Save page	Save page	保存此页
+Saved pages	Saved pages	已保存页面
+Browse book	Browse book	浏览本书
+Footnotes / links	Footnotes / links	脚注/链接
+Go back	Go back	返回
+No previous link	No previous link	没有上一链接
+Highlight / define	Highlight / define	高亮/查词
+Save position	Save position	保存位置
+Use remote position	Use remote position	使用远端位置
+To Clippings	To Clippings	导出到 Clippings
+installed	installed	已安装
+Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	闲置超过2分钟需开启 Smart Awake
+Reading settings not saved	Reading settings not saved	阅读设置未保存
+Bookmark saved	Bookmark saved	书签已保存
+Cannot save bookmark	Cannot save bookmark	无法保存书签
+No highlights or bookmarks yet	No highlights or bookmarks yet	还没有高亮或书签
+Cannot write Clippings	Cannot write Clippings	无法写入 Clippings
+Font file not installed	Font file not installed	字体文件未安装
+Go to percent	Go to percent	跳转到百分比
+None installed.	None installed.	未安装。
+Links and footnotes	Links and footnotes	链接和脚注
+No links on this page	No links on this page	本页没有链接
+No match in the dictionaries	No match in the dictionaries	词典中没有结果
+Footnote	Footnote	脚注
+No bookmarks yet	No bookmarks yet	还没有书签
+No chapters	No chapters	没有章节
+Highlight	Highlight	高亮
+Define	Define	查词
+Remove	Remove	移除
 Cancel	Cancel	取消
+Page text unavailable	Page text unavailable	无法显示本页文字
+Current book	Current book	当前书籍
+No books yet	No books yet	暂无书籍
 Continue reading	Continue reading	继续阅读
 Browse files	Browse files	浏览文件
+Title A-Z	Title A-Z	书名 A-Z
+Recently read	Recently read	最近阅读
+Recently added	Recently added	最近添加
 Folders	Folders	文件夹
 Online	Online	在线
+No EPUBs or folders	No EPUBs or folders	没有 EPUB 或文件夹
 Search library	Search library	搜索书库
+Search catalog	Search catalog	搜索目录
+Search this catalog	Search this catalog	搜索此目录
+More results	More results	更多结果
+Loading catalog...	Loading catalog...	正在加载目录...
+Downloading EPUB...	Downloading EPUB...	正在下载 EPUB...
+Searching...	Searching...	正在搜索...
+No results	No results	没有结果
+Type a search first	Type a search first	请先输入搜索词
 Catalog servers	Catalog servers	目录服务器
+Choose a server to edit	Choose a server to edit	选择要编辑的服务器
+New server	New server	新服务器
+Edit server	Edit server	编辑服务器
+Edit a server	Edit a server	编辑服务器
+Name	Name	名称
+User	User	用户
+Password	Password	密码
 Save	Save	保存
-Books	Books	书籍
-No books yet	No books yet	暂无书籍
-Current book	Current book	当前书籍
+Delete server	Delete server	删除服务器
+Press again to delete	Press again to delete	再按一次删除
+Server name	Server name	服务器名称
+Catalog URL	Catalog URL	目录网址
+User name	User name	用户名
+Server saved	Server saved	服务器已保存
+Server deleted	Server deleted	服务器已删除
+Add OPDS server	Add OPDS server	添加 OPDS 服务器
+Up to 8 servers	Up to 8 servers	最多8个服务器
+Type the catalog URL	Type the catalog URL	请输入目录网址
+Value too long	Value too long	内容过长
+Cannot save settings	Cannot save settings	无法保存设置
+Offline copy	Offline copy	离线副本
 Book details	Book details	书籍详情
+No description	No description	没有简介
+On the card	On the card	已在卡中
+Already on the card	Already on the card	卡中已有此书
+Loading...	Loading...	正在加载...
+Progress uploaded	Progress uploaded	进度已上传
+No remote progress	No remote progress	没有远端进度
+Remote position applied	Remote position applied	已应用远端位置
+Reading positions differ	Reading positions differ	阅读位置不同
+Books	Books	书籍
+Untitled	Untitled	无标题
+Cannot hash EPUB	Cannot hash EPUB	无法识别 EPUB
+Could not update page layout	Could not update page layout	无法更新页面布局
+Connection unavailable	Connection unavailable	无法连接
+Selecting text	Selecting text	正在选择文字
+Choose a word	Choose a word	选择词语
 Options	Options	选项
 Sort	Sort	排序
 Browse Style	Browse Style	浏览方式
 Font Store	Font Store	字体商店
-Library View	Library View	书库视图
 Cover Flow	Cover Flow	封面流
 List View	List View	列表视图
 Grid View	Grid View	网格视图
 Cannot save setting	Cannot save setting	无法保存设置
-Fonts	Fonts	字体
-Installed	Installed	已安装
 Downloading font...	Downloading font...	正在下载字体...
 Font installed	Font installed	字体已安装
-Already installed	Already installed	已安装
 Font download failed	Font download failed	字体下载失败
 Remove font	Remove font	删除字体
 Confirm remove font	Confirm remove font	确认删除字体
 Font removed	Font removed	字体已删除
 Font removal failed	Font removal failed	删除失败
-Add OPDS server	Add OPDS server	添加 OPDS 服务器
 User Guide	User Guide	用户指南
+Library	Library	书库
+Favorites	Favorites	收藏
+Collections	Collections	书单
+Series	Series	系列
+All books	All books	所有书籍
+Add favorite	Add favorite	添加收藏
+Remove favorite	Remove favorite	取消收藏
+Collection membership	Collection membership	所属书单
+New collection	New collection	新建书单
+Browse collection	Browse collection	浏览书单
+Rename collection	Rename collection	重命名书单
+Confirm delete collection	Confirm delete collection	确认删除书单
+Delete collection	Delete collection	删除书单
+No collections	No collections	没有书单
+Cannot save collections	Cannot save collections	无法保存书单
+Collection name unavailable	Collection name unavailable	此名称不可用
+Publisher	Publisher	出版社
+Language	Language	语言
+Indexing series...	Indexing series...	正在索引系列...
+No series	No series	没有系列
+Open book	Open book	打开书籍
+Resume reading	Resume reading	继续阅读
+Book fonts	Book fonts	书籍字体
+Find in book	Find in book	书内搜索
+Find	Find	查找
+Enter text	Enter text	输入文字
+Search matches	Search matches	搜索结果
+Matches	Matches	匹配结果
+No matches	No matches	没有匹配
+Some chapters skipped	Some chapters skipped	已跳过部分章节
+Chapter	Chapter	章节
+New search	New search	新搜索
+Read from here	Read from here	从这里阅读
+Reading statistics	Reading statistics	阅读统计
+Reading by book	Reading by book	各书阅读情况
+Streaks and goals	Streaks and goals	连续阅读与目标
+By book	By book	按书籍
+Today	Today	今天
+Last 7 days	Last 7 days	最近7天
+Daily average (7 days)	Daily average (7 days)	日均（7天）
+Daily minute goal	Daily minute goal	每日分钟目标
+Daily page goal	Daily page goal	每日页数目标
+Current streak	Current streak	当前连续天数
+Longest streak	Longest streak	最长连续天数
+min	min	分钟
+sec	sec	秒
+pages	pages	页
+finished	finished	本读完
+days	days	天
+No reading activity	No reading activity	没有阅读记录
+Could not save goal	Could not save goal	无法保存目标
+Page warmth	Page warmth	页面色温
+Cool	Cool	冷色
+Default	Default	默认
+Warm	Warm	暖色
+Warmer	Warmer	更暖
+Light only	Light only	仅浅色模式
+Receive books	Receive books	接收书籍
+From Koona Books or a browser	From Koona Books or a browser	来自 Koona Books 或浏览器
+Progress sync	Progress sync	进度同步
+Save and sign in	Save and sign in	保存并登录
+Server URL	Server URL	服务器网址
+Wi-Fi is off	Wi-Fi is off	Wi-Fi 已关闭
+Browser	Browser	浏览器
+Waiting for books	Waiting for books	等待书籍
+Received	Received	已接收
+Books received	Books received	已接收书籍
+The card is full	The card is full	存储卡已满
+Book too large	Book too large	书籍过大
+Signing in...	Signing in...	正在登录...
+Wrong user or password	Wrong user or password	用户名或密码错误
+Export reading list	Export reading list	导出阅读清单
+Synced by percentage	Synced by percentage	已按百分比同步
+Set up sync in Online	Set up sync in Online	请在“在线”中设置同步
+Cover Flow settings	Cover Flow settings	封面流设置
+Cover size	Cover size	封面大小
+Spacing	Spacing	间距
+Reflections	Reflections	倒影
+Animation	Animation	动画
+Small	Small	小
+Large	Large	大
+Narrow	Narrow	窄
+Wide	Wide	宽
+Strong	Strong	强
+Slow	Slow	慢
+Fast	Fast	快
+Reset to defaults	Reset to defaults	恢复默认
+Smooth text	Smooth text	文字平滑
+Time left	Time left	剩余时间
+Sync highlights	Sync highlights	同步高亮
+Syncing highlights...	Syncing highlights...	正在同步高亮...
+Highlights are in step	Highlights are in step	高亮已一致
+Highlights need a Kavita server	Highlights need a Kavita server	高亮同步需要 Kavita 服务器
+Only EPUB highlights sync	Only EPUB highlights sync	仅同步 EPUB 高亮
+Kavita does not have this file	Kavita does not have this file	Kavita 中没有此文件
+Kavita refused the key	Kavita refused the key	Kavita 拒绝了密钥
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	需要 Kavita 0.8.8 或更高版本
+Sync stopped	Sync stopped	同步已停止
+Cannot save highlights	Cannot save highlights	无法保存高亮

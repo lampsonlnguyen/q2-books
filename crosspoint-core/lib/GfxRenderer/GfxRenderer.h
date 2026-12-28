@@ -40,10 +40,12 @@ class GfxRenderer {
   class GlyphHook {
    public:
     virtual ~GlyphHook() = default;
+    virtual void other(uint32_t) {}
     virtual bool wants(const EpdFontData* font, uint32_t cp) = 0;
     virtual void draw(const EpdFontData* font, uint32_t cp, int penX, int baselineY) = 0;
   };
-  enum class GlyphHookMode : uint8_t { Off, Erase, Draw };
+  // Skip leaves out the glyphs the hook wants and tells it of every other.
+  enum class GlyphHookMode : uint8_t { Off, Erase, Draw, Skip };
 
   enum class DitherMode { Replace, PreserveInk };
 

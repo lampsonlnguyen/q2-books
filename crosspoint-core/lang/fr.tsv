@@ -37,7 +37,6 @@ Save position	Save position	Envoyer position
 Use remote position	Use remote position	Prendre position
 To Clippings	To Clippings	Vers Clippings
 installed	installed	installés
-Wheel: scroll  Center: select	Wheel: scroll  Center: select	Molette : défiler  Centre : choisir
 Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	Plus de 2 min inactif : Smart Awake requis
 Reading settings not saved	Reading settings not saved	Réglages non enregistrés
 Bookmark saved	Bookmark saved	Signet enregistré
@@ -47,25 +46,14 @@ Cannot write Clippings	Cannot write Clippings	Écriture Clippings impossible
 Selected font file missing	Selected font file missing	Police choisie absente
 Font file not installed	Font file not installed	Police non installée
 Go to percent	Go to percent	Aller au pourcentage
-Wheel: 1%   Keys: 10%	Wheel: 1%   Keys: 10%	Molette : 1%   Touches : 10%
-Center: go   Back: cancel	Center: go   Back: cancel	Centre : aller   Retour : annuler
-Any key: back	Any key: back	Une touche : retour
-Center: on/off   Back: settings	Center: on/off   Back: settings	Centre : oui/non   Retour : réglages
 None installed.	None installed.	Aucun installé.
 Put StarDict folders in	Put StarDict folders in	Mettez les dossiers StarDict dans
 Links and footnotes	Links and footnotes	Liens et notes
 No links on this page	No links on this page	Aucun lien sur cette page
-Wheel: pick  Center: go	Wheel: pick  Center: go	Molette : choisir  Centre : aller
-Back: close   Center: jump	Back: close   Center: jump	Retour : fermer   Centre : aller
-Back: selected text	Back: selected text	Retour : texte choisi
 No match in the dictionaries	No match in the dictionaries	Rien dans les dictionnaires
-Wheel: more  Back: selected text	Wheel: more  Back: selected text	Molette : suite  Retour : texte choisi
 Footnote	Footnote	Note
 No bookmarks yet	No bookmarks yet	Aucun signet
 No chapters	No chapters	Aucun chapitre
-Wheel: select  Center: go  Back: settings	Wheel: select  Center: go  Back: settings	Molette : choisir  Centre : aller  Retour : réglages
-Wheel: word   Center: start	Wheel: word   Center: start	Molette : mot   Centre : début
-Wheel: extend  Center: actions	Wheel: extend  Center: actions	Molette : étendre  Centre : actions
 Highlight	Highlight	Surligner
 Define	Define	Définir
 Remove	Remove	Retirer
@@ -75,25 +63,14 @@ Current book	Current book	Livre en cours
 No books yet	No books yet	Aucun livre
 Continue reading	Continue reading	Reprendre la lecture
 Browse files	Browse files	Parcourir les fichiers
-Sort: 	Sort: 	Tri : 
 Title A-Z	Title A-Z	Titre A-Z
 Recently read	Recently read	Lus récemment
 Recently added	Recently added	Ajoutés récemment
 Folders	Folders	Dossiers
 Online	Online	En ligne
-Search | Online	Search | Online	Recherche | En ligne
-OK: open   Back: exit	OK: open   Back: exit	OK : ouvrir   Retour : quitter
-OK: open   Back: home	OK: open   Back: home	OK : ouvrir   Retour : accueil
-OK: open   Back: up	OK: open   Back: up	OK : ouvrir   Retour : haut
-OK: open/get   Back: prev	OK: open/get   Back: prev	OK : ouvrir/obtenir   Retour : préc.
-OK: press   Back: close	OK: press   Back: close	OK : appuyer   Retour : fermer
-No EPUB books found	No EPUB books found	Aucun livre EPUB
-No matching books	No matching books	Aucun livre trouvé
 No EPUBs or folders	No EPUBs or folders	Ni EPUB ni dossier
-Back: leave catalog	Back: leave catalog	Retour : quitter le catalogue
 Search library	Search library	Chercher un livre
 Search catalog	Search catalog	Chercher au catalogue
-Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Molette : touche   Centre : appuyer   Encore : lettre suivante
 Search this catalog	Search this catalog	Chercher dans ce catalogue
 More results	More results	Plus de résultats
 Loading catalog...	Loading catalog...	Chargement du catalogue...
@@ -101,9 +78,6 @@ Downloading EPUB...	Downloading EPUB...	Téléchargement EPUB...
 EPUB downloaded to Books/Online	EPUB downloaded to Books/Online	EPUB téléchargé dans Books/Online
 Searching...	Searching...	Recherche...
 No results	No results	Aucun résultat
-Opening EPUB...	Opening EPUB...	Ouverture EPUB...
-Cannot read this EPUB	Cannot read this EPUB	EPUB illisible
-Set .books/connected.conf	Set .books/connected.conf	Créez .books/connected.conf
 Type a search first	Type a search first	Tapez d'abord une recherche
 This catalog has no search	This catalog has no search	Catalogue sans recherche
 Connected library	Connected library	Bibliothèque connectée
@@ -127,7 +101,6 @@ Server saved	Server saved	Serveur enregistré
 Server deleted	Server deleted	Serveur supprimé
 Add OPDS server	Add OPDS server	Ajouter un serveur OPDS
 Up to 8 servers	Up to 8 servers	8 serveurs au plus
-OK: edit   Back: cancel	OK: edit   Back: cancel	OK : modifier   Retour : annuler
 Type the catalog URL	Type the catalog URL	Tapez l'URL du catalogue
 URL must start http:// or https://	URL must start http:// or https://	L'URL doit commencer par http:// ou https://
 Password needs a user	Password needs a user	Mot de passe sans utilisateur
@@ -138,8 +111,6 @@ Book details	Book details	Détails du livre
 No description	No description	Aucune description
 On the card	On the card	Sur la carte
 Already on the card	Already on the card	Déjà sur la carte
-OK: download   Back: list	OK: download   Back: list	OK : télécharger   Retour : liste
-OK: show on card   Back: list	OK: show on card   Back: list	OK : voir   Retour : liste
 Loading...	Loading...	Chargement...
 An ebook reader for Q2 Pod	An ebook reader for Q2 Pod	Une liseuse pour Q2 Pod
 on the Shanling Q2.	on the Shanling Q2.	sur le Shanling Q2.
@@ -160,30 +131,26 @@ The server's position is older.	The server's position is older.	La position du s
 Go to the server's 	Go to the server's 	Aller à celle du serveur 
 Upload this Q2's 	Upload this Q2's 	Envoyer celle du Q2 
 Keep and upload 	Keep and upload 	Garder et envoyer 
-Copy EPUBs to /Books	Copy EPUBs to /Books	Copiez des EPUB dans /Books
-Tap title to edit search	Tap title to edit search	Touchez le titre pour chercher
 Untitled	Untitled	Sans titre
 Too many servers	Too many servers	Trop de serveurs
 Options	Options	Options
 Sort	Sort	Tri
 Browse Style	Browse Style	Vue bibliothèque
 Font Store	Font Store	Boutique de polices
-Library View	Library View	Vue de la bibliothèque
 Cover Flow	Cover Flow	Carrousel de couvertures
 List View	List View	Vue en liste
 Grid View	Grid View	Vue en grille
 Cannot save setting	Cannot save setting	Impossible d’enregistrer le réglage
-Fonts	Fonts	Polices
-Installed	Installed	Installé
 Downloading font...	Downloading font...	Téléchargement...
 Font installed	Font installed	Police installée
-Already installed	Already installed	Déjà installé
 Font download failed	Font download failed	Échec du téléchargement
 Remove font	Remove font	Supprimer la police
 Confirm remove font	Confirm remove font	Confirmer la suppression
 Font removed	Font removed	Police supprimée
 Font removal failed	Font removal failed	Échec de la suppression
 User Guide	User Guide	Mode d’emploi
+min	min	min
+Default	Default	Par défaut
 Receive books	Receive books	Recevoir des livres
 From Koona Books or a browser	From Koona Books or a browser	Depuis Koona Books ou un navigateur
 Progress sync	Progress sync	Synchro de lecture
@@ -215,3 +182,28 @@ Cannot save reading list	Cannot save reading list	Liste non enregistrée
 Synced by percentage	Synced by percentage	Synchro par pourcentage
 Set up sync in Online	Set up sync in Online	Réglez la sync : En ligne
 Not a complete book	Not a complete book	Livre incomplet
+Cover Flow settings	Cover Flow settings	Réglages Cover Flow
+Cover size	Cover size	Taille
+Spacing	Spacing	Espacement
+Reflections	Reflections	Reflets
+Animation	Animation	Animation
+Small	Small	Petite
+Large	Large	Grande
+Narrow	Narrow	Serré
+Wide	Wide	Large
+Strong	Strong	Marqués
+Slow	Slow	Lente
+Fast	Fast	Rapide
+Reset to defaults	Reset to defaults	Réinitialiser
+Smooth text	Smooth text	Texte lissé
+Time left	Time left	Temps restant
+Sync highlights	Sync highlights	Sync surlignages
+Syncing highlights...	Syncing highlights...	Synchronisation des surlignages...
+Highlights are in step	Highlights are in step	Surlignages à jour
+Highlights need a Kavita server	Highlights need a Kavita server	Les surlignages exigent un serveur Kavita
+Only EPUB highlights sync	Only EPUB highlights sync	Surlignages EPUB uniquement
+Kavita does not have this file	Kavita does not have this file	Kavita n'a pas ce fichier
+Kavita refused the key	Kavita refused the key	Kavita a refusé la clé
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Kavita 0.8.8 ou plus récent requis
+Sync stopped	Sync stopped	Synchronisation arrêtée
+Cannot save highlights	Cannot save highlights	Impossible d'enregistrer les surlignages

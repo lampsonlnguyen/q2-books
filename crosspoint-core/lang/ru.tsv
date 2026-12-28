@@ -37,7 +37,6 @@ Save position	Save position	Отправить
 Use remote position	Use remote position	Взять позицию
 To Clippings	To Clippings	В Clippings
 installed	installed	установлено
-Wheel: scroll  Center: select	Wheel: scroll  Center: select	Колесо: прокрутка  Центр: выбор
 Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	Больше 2 мин простоя нужен Smart Awake
 Reading settings not saved	Reading settings not saved	Настройки не сохранены
 Bookmark saved	Bookmark saved	Закладка сохранена
@@ -47,25 +46,14 @@ Cannot write Clippings	Cannot write Clippings	Не удалось записат
 Selected font file missing	Selected font file missing	Выбранный шрифт не найден
 Font file not installed	Font file not installed	Шрифт не установлен
 Go to percent	Go to percent	Перейти к проценту
-Wheel: 1%   Keys: 10%	Wheel: 1%   Keys: 10%	Колесо: 1%   Кнопки: 10%
-Center: go   Back: cancel	Center: go   Back: cancel	Центр: перейти   Назад: отмена
-Any key: back	Any key: back	Любая кнопка: назад
-Center: on/off   Back: settings	Center: on/off   Back: settings	Центр: вкл/выкл   Назад: настройки
 None installed.	None installed.	Не установлены.
 Put StarDict folders in	Put StarDict folders in	Положите папки StarDict в
 Links and footnotes	Links and footnotes	Ссылки и сноски
 No links on this page	No links on this page	На странице нет ссылок
-Wheel: pick  Center: go	Wheel: pick  Center: go	Колесо: выбор  Центр: перейти
-Back: close   Center: jump	Back: close   Center: jump	Назад: закрыть   Центр: перейти
-Back: selected text	Back: selected text	Назад: выделенный текст
 No match in the dictionaries	No match in the dictionaries	В словарях не найдено
-Wheel: more  Back: selected text	Wheel: more  Back: selected text	Колесо: дальше  Назад: выделенный текст
 Footnote	Footnote	Сноска
 No bookmarks yet	No bookmarks yet	Закладок пока нет
 No chapters	No chapters	Нет глав
-Wheel: select  Center: go  Back: settings	Wheel: select  Center: go  Back: settings	Колесо: выбор  Центр: перейти  Назад: настройки
-Wheel: word   Center: start	Wheel: word   Center: start	Колесо: слово   Центр: начать
-Wheel: extend  Center: actions	Wheel: extend  Center: actions	Колесо: расширить  Центр: действия
 Highlight	Highlight	Выделить
 Define	Define	Определить
 Remove	Remove	Удалить
@@ -75,25 +63,14 @@ Current book	Current book	Текущая книга
 No books yet	No books yet	Книг пока нет
 Continue reading	Continue reading	Продолжить чтение
 Browse files	Browse files	Обзор файлов
-Sort: 	Sort: 	Сортировка: 
 Title A-Z	Title A-Z	Название А-Я
 Recently read	Recently read	Недавно прочитанные
 Recently added	Recently added	Недавно добавленные
 Folders	Folders	Папки
 Online	Online	Онлайн
-Search | Online	Search | Online	Поиск | Онлайн
-OK: open   Back: exit	OK: open   Back: exit	OK: открыть   Назад: выход
-OK: open   Back: home	OK: open   Back: home	OK: открыть   Назад: главная
-OK: open   Back: up	OK: open   Back: up	OK: открыть   Назад: вверх
-OK: open/get   Back: prev	OK: open/get   Back: prev	OK: открыть/скачать   Назад: пред.
-OK: press   Back: close	OK: press   Back: close	OK: нажать   Назад: закрыть
-No EPUB books found	No EPUB books found	Книги EPUB не найдены
-No matching books	No matching books	Нет подходящих книг
 No EPUBs or folders	No EPUBs or folders	Нет EPUB и папок
-Back: leave catalog	Back: leave catalog	Назад: выйти из каталога
 Search library	Search library	Поиск в библиотеке
 Search catalog	Search catalog	Поиск в каталоге
-Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Колесо: клавиша   Центр: нажать   Снова: след. буква
 Search this catalog	Search this catalog	Искать в этом каталоге
 More results	More results	Ещё результаты
 Loading catalog...	Loading catalog...	Загрузка каталога...
@@ -101,9 +78,6 @@ Downloading EPUB...	Downloading EPUB...	Скачивание EPUB...
 EPUB downloaded to Books/Online	EPUB downloaded to Books/Online	EPUB скачан в Books/Online
 Searching...	Searching...	Поиск...
 No results	No results	Ничего не найдено
-Opening EPUB...	Opening EPUB...	Открытие EPUB...
-Cannot read this EPUB	Cannot read this EPUB	Не удаётся прочитать EPUB
-Set .books/connected.conf	Set .books/connected.conf	Создайте .books/connected.conf
 Type a search first	Type a search first	Сначала введите запрос
 This catalog has no search	This catalog has no search	В каталоге нет поиска
 Connected library	Connected library	Подключённая библиотека
@@ -127,7 +101,6 @@ Server saved	Server saved	Сервер сохранён
 Server deleted	Server deleted	Сервер удалён
 Add OPDS server	Add OPDS server	Добавить сервер OPDS
 Up to 8 servers	Up to 8 servers	Не больше 8 серверов
-OK: edit   Back: cancel	OK: edit   Back: cancel	OK: изменить   Назад: отмена
 Type the catalog URL	Type the catalog URL	Введите URL каталога
 URL must start http:// or https://	URL must start http:// or https://	URL должен начинаться с http:// или https://
 Password needs a user	Password needs a user	Для пароля нужен пользователь
@@ -138,8 +111,6 @@ Book details	Book details	О книге
 No description	No description	Нет описания
 On the card	On the card	На карте
 Already on the card	Already on the card	Уже на карте
-OK: download   Back: list	OK: download   Back: list	OK: скачать   Назад: список
-OK: show on card   Back: list	OK: show on card   Back: list	OK: показать   Назад: список
 Loading...	Loading...	Загрузка...
 An ebook reader for Q2 Pod	An ebook reader for Q2 Pod	Читалка книг для Q2 Pod
 on the Shanling Q2.	on the Shanling Q2.	на Shanling Q2.
@@ -160,30 +131,26 @@ The server's position is older.	The server's position is older.	Позиция �
 Go to the server's 	Go to the server's 	К позиции сервера 
 Upload this Q2's 	Upload this Q2's 	Отправить позицию Q2 
 Keep and upload 	Keep and upload 	Оставить и отправить 
-Copy EPUBs to /Books	Copy EPUBs to /Books	Скопируйте EPUB в /Books
-Tap title to edit search	Tap title to edit search	Нажмите на заголовок для поиска
 Untitled	Untitled	Без названия
 Too many servers	Too many servers	Слишком много серверов
 Options	Options	Параметры
 Sort	Sort	Сортировка
 Browse Style	Browse Style	Вид библиотеки
 Font Store	Font Store	Магазин шрифтов
-Library View	Library View	Вид библиотеки
 Cover Flow	Cover Flow	Карусель обложек
 List View	List View	Список
 Grid View	Grid View	Сетка
 Cannot save setting	Cannot save setting	Не удалось сохранить настройку
-Fonts	Fonts	Шрифты
-Installed	Installed	Установлено
 Downloading font...	Downloading font...	Загрузка шрифта...
 Font installed	Font installed	Шрифт установлен
-Already installed	Already installed	Уже установлено
 Font download failed	Font download failed	Ошибка загрузки
 Remove font	Remove font	Удалить шрифт
 Confirm remove font	Confirm remove font	Подтвердить удаление
 Font removed	Font removed	Шрифт удалён
 Font removal failed	Font removal failed	Ошибка удаления
 User Guide	User Guide	Руководство
+min	min	мин
+Default	Default	Стандарт
 Receive books	Receive books	Получить книги
 From Koona Books or a browser	From Koona Books or a browser	Из Koona Books или браузера
 Progress sync	Progress sync	Синхронизация
@@ -215,3 +182,28 @@ Cannot save reading list	Cannot save reading list	Список не сохран
 Synced by percentage	Synced by percentage	Место по проценту
 Set up sync in Online	Set up sync in Online	Настройте в разделе Онлайн
 Not a complete book	Not a complete book	Книга неполная
+Cover Flow settings	Cover Flow settings	Настройки Cover Flow
+Cover size	Cover size	Размер обложек
+Spacing	Spacing	Интервал
+Reflections	Reflections	Отражения
+Animation	Animation	Анимация
+Small	Small	Маленький
+Large	Large	Большой
+Narrow	Narrow	Узкий
+Wide	Wide	Широкий
+Strong	Strong	Сильные
+Slow	Slow	Медленно
+Fast	Fast	Быстро
+Reset to defaults	Reset to defaults	Сбросить
+Smooth text	Smooth text	Сглаживание
+Time left	Time left	Осталось
+Sync highlights	Sync highlights	Синхр. выделений
+Syncing highlights...	Syncing highlights...	Синхронизация выделений...
+Highlights are in step	Highlights are in step	Выделения совпадают
+Highlights need a Kavita server	Highlights need a Kavita server	Для выделений нужен сервер Kavita
+Only EPUB highlights sync	Only EPUB highlights sync	Только выделения из EPUB
+Kavita does not have this file	Kavita does not have this file	В Kavita нет этого файла
+Kavita refused the key	Kavita refused the key	Kavita отклонила ключ
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Нужна Kavita 0.8.8 или новее
+Sync stopped	Sync stopped	Синхронизация остановлена
+Cannot save highlights	Cannot save highlights	Не удалось сохранить выделения

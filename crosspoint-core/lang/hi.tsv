@@ -22,6 +22,8 @@ Export notes	Export notes	नोट निर्यात करें
 On	On	चालू
 Off	Off	बंद
 Cancel	Cancel	रद्द करें
+Current book	Current book	वर्तमान पुस्तक
+No books yet	No books yet	कोई पुस्तक नहीं
 Continue reading	Continue reading	पढ़ना जारी रखें
 Browse files	Browse files	फ़ाइलें देखें
 Folders	Folders	फ़ोल्डर
@@ -29,28 +31,49 @@ Online	Online	ऑनलाइन
 Search library	Search library	पुस्तकालय में खोजें
 Catalog servers	Catalog servers	कैटलॉग सर्वर
 Save	Save	सहेजें
-Books	Books	पुस्तकें
-No books yet	No books yet	कोई पुस्तक नहीं
-Current book	Current book	वर्तमान पुस्तक
+Add OPDS server	Add OPDS server	OPDS सर्वर जोड़ें
 Book details	Book details	पुस्तक विवरण
+Books	Books	पुस्तकें
 Options	Options	विकल्प
 Sort	Sort	क्रम
 Browse Style	Browse Style	ब्राउज़ शैली
 Font Store	Font Store	फ़ॉन्ट स्टोर
-Library View	Library View	पुस्तकालय दृश्य
 Cover Flow	Cover Flow	आवरण दृश्य
 List View	List View	सूची दृश्य
 Grid View	Grid View	ग्रिड दृश्य
 Cannot save setting	Cannot save setting	सेटिंग सहेजी नहीं गई
-Fonts	Fonts	फ़ॉन्ट
-Installed	Installed	इंस्टॉल है
 Downloading font...	Downloading font...	फ़ॉन्ट डाउनलोड हो रहा है...
 Font installed	Font installed	फ़ॉन्ट इंस्टॉल हुआ
-Already installed	Already installed	पहले से इंस्टॉल है
 Font download failed	Font download failed	फ़ॉन्ट डाउनलोड विफल
 Remove font	Remove font	फ़ॉन्ट हटाएँ
 Confirm remove font	Confirm remove font	फ़ॉन्ट हटाने की पुष्टि करें
 Font removed	Font removed	फ़ॉन्ट हटा दिया गया
 Font removal failed	Font removal failed	फ़ॉन्ट हटाया नहीं गया
-Add OPDS server	Add OPDS server	OPDS सर्वर जोड़ें
 User Guide	User Guide	उपयोगकर्ता मार्गदर्शिका
+min	min	मिनट
+Default	Default	डिफ़ॉल्ट
+Cover Flow settings	Cover Flow settings	Cover Flow सेटिंग
+Cover size	Cover size	कवर आकार
+Spacing	Spacing	दूरी
+Reflections	Reflections	प्रतिबिंब
+Animation	Animation	ऐनिमेशन
+Small	Small	छोटा
+Large	Large	बड़ा
+Narrow	Narrow	कम
+Wide	Wide	ज़्यादा
+Strong	Strong	गहरा
+Slow	Slow	धीमा
+Fast	Fast	तेज़
+Reset to defaults	Reset to defaults	रीसेट करें
+Smooth text	Smooth text	स्मूथ टेक्स्ट
+Time left	Time left	बचा समय
+Sync highlights	Sync highlights	हाइलाइट सिंक
+Syncing highlights...	Syncing highlights...	हाइलाइट सिंक हो रहे हैं...
+Highlights are in step	Highlights are in step	हाइलाइट पहले से मेल खाते हैं
+Highlights need a Kavita server	Highlights need a Kavita server	हाइलाइट के लिए Kavita सर्वर चाहिए
+Only EPUB highlights sync	Only EPUB highlights sync	केवल EPUB हाइलाइट सिंक होते हैं
+Kavita does not have this file	Kavita does not have this file	Kavita में यह फ़ाइल नहीं है
+Kavita refused the key	Kavita refused the key	Kavita ने कुंजी अस्वीकार की
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Kavita 0.8.8 या नया चाहिए
+Sync stopped	Sync stopped	सिंक रुका
+Cannot save highlights	Cannot save highlights	हाइलाइट सहेजे नहीं जा सके

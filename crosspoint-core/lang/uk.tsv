@@ -37,7 +37,6 @@ Save position	Save position	Надіслати
 Use remote position	Use remote position	Взяти позицію
 To Clippings	To Clippings	До Clippings
 installed	installed	встановлено
-Wheel: scroll  Center: select	Wheel: scroll  Center: select	Коліщатко: гортати  Центр: вибір
 Over 2 min idle needs Q2 Pod Smart Awake	Over 2 min idle needs Q2 Pod Smart Awake	Понад 2 хв простою потрібен Smart Awake
 Reading settings not saved	Reading settings not saved	Налаштування не збережено
 Bookmark saved	Bookmark saved	Закладку збережено
@@ -47,25 +46,14 @@ Cannot write Clippings	Cannot write Clippings	Не вдалося записат
 Selected font file missing	Selected font file missing	Вибраного шрифту немає
 Font file not installed	Font file not installed	Шрифт не встановлено
 Go to percent	Go to percent	Перейти до відсотка
-Wheel: 1%   Keys: 10%	Wheel: 1%   Keys: 10%	Коліщатко: 1%   Кнопки: 10%
-Center: go   Back: cancel	Center: go   Back: cancel	Центр: перейти   Назад: скасувати
-Any key: back	Any key: back	Будь-яка кнопка: назад
-Center: on/off   Back: settings	Center: on/off   Back: settings	Центр: увімк/вимк   Назад: налаштування
 None installed.	None installed.	Не встановлено.
 Put StarDict folders in	Put StarDict folders in	Покладіть теки StarDict у
 Links and footnotes	Links and footnotes	Посилання і виноски
 No links on this page	No links on this page	На сторінці немає посилань
-Wheel: pick  Center: go	Wheel: pick  Center: go	Коліщатко: вибір  Центр: перейти
-Back: close   Center: jump	Back: close   Center: jump	Назад: закрити   Центр: перейти
-Back: selected text	Back: selected text	Назад: виділений текст
 No match in the dictionaries	No match in the dictionaries	У словниках не знайдено
-Wheel: more  Back: selected text	Wheel: more  Back: selected text	Коліщатко: далі  Назад: виділений текст
 Footnote	Footnote	Виноска
 No bookmarks yet	No bookmarks yet	Закладок ще немає
 No chapters	No chapters	Немає розділів
-Wheel: select  Center: go  Back: settings	Wheel: select  Center: go  Back: settings	Коліщатко: вибір  Центр: перейти  Назад: налаштування
-Wheel: word   Center: start	Wheel: word   Center: start	Коліщатко: слово   Центр: почати
-Wheel: extend  Center: actions	Wheel: extend  Center: actions	Коліщатко: розширити  Центр: дії
 Highlight	Highlight	Виділити
 Define	Define	Визначити
 Remove	Remove	Видалити
@@ -75,25 +63,14 @@ Current book	Current book	Поточна книга
 No books yet	No books yet	Книг ще немає
 Continue reading	Continue reading	Читати далі
 Browse files	Browse files	Огляд файлів
-Sort: 	Sort: 	Сортування: 
 Title A-Z	Title A-Z	Назва А-Я
 Recently read	Recently read	Нещодавно прочитані
 Recently added	Recently added	Нещодавно додані
 Folders	Folders	Теки
 Online	Online	Онлайн
-Search | Online	Search | Online	Пошук | Онлайн
-OK: open   Back: exit	OK: open   Back: exit	OK: відкрити   Назад: вихід
-OK: open   Back: home	OK: open   Back: home	OK: відкрити   Назад: головна
-OK: open   Back: up	OK: open   Back: up	OK: відкрити   Назад: вгору
-OK: open/get   Back: prev	OK: open/get   Back: prev	OK: відкрити/завантажити   Назад: попер.
-OK: press   Back: close	OK: press   Back: close	OK: натиснути   Назад: закрити
-No EPUB books found	No EPUB books found	Книг EPUB не знайдено
-No matching books	No matching books	Немає відповідних книг
 No EPUBs or folders	No EPUBs or folders	Немає EPUB і тек
-Back: leave catalog	Back: leave catalog	Назад: вийти з каталогу
 Search library	Search library	Пошук у бібліотеці
 Search catalog	Search catalog	Пошук у каталозі
-Wheel: key   Centre: press   Again: next letter	Wheel: key   Centre: press   Again: next letter	Коліщатко: клавіша   Центр: натиснути   Знову: наступна літера
 Search this catalog	Search this catalog	Шукати в цьому каталозі
 More results	More results	Більше результатів
 Loading catalog...	Loading catalog...	Завантаження каталогу...
@@ -101,9 +78,6 @@ Downloading EPUB...	Downloading EPUB...	Завантаження EPUB...
 EPUB downloaded to Books/Online	EPUB downloaded to Books/Online	EPUB завантажено в Books/Online
 Searching...	Searching...	Пошук...
 No results	No results	Нічого не знайдено
-Opening EPUB...	Opening EPUB...	Відкриття EPUB...
-Cannot read this EPUB	Cannot read this EPUB	Не вдається прочитати EPUB
-Set .books/connected.conf	Set .books/connected.conf	Створіть .books/connected.conf
 Type a search first	Type a search first	Спершу введіть запит
 This catalog has no search	This catalog has no search	У каталозі немає пошуку
 Connected library	Connected library	Під'єднана бібліотека
@@ -127,7 +101,6 @@ Server saved	Server saved	Сервер збережено
 Server deleted	Server deleted	Сервер видалено
 Add OPDS server	Add OPDS server	Додати сервер OPDS
 Up to 8 servers	Up to 8 servers	Не більше 8 серверів
-OK: edit   Back: cancel	OK: edit   Back: cancel	OK: змінити   Назад: скасувати
 Type the catalog URL	Type the catalog URL	Введіть URL каталогу
 URL must start http:// or https://	URL must start http:// or https://	URL має починатися з http:// або https://
 Password needs a user	Password needs a user	Для пароля потрібен користувач
@@ -138,8 +111,6 @@ Book details	Book details	Про книгу
 No description	No description	Немає опису
 On the card	On the card	На карті
 Already on the card	Already on the card	Вже на карті
-OK: download   Back: list	OK: download   Back: list	OK: завантажити   Назад: список
-OK: show on card   Back: list	OK: show on card   Back: list	OK: показати   Назад: список
 Loading...	Loading...	Завантаження...
 An ebook reader for Q2 Pod	An ebook reader for Q2 Pod	Читалка книг для Q2 Pod
 on the Shanling Q2.	on the Shanling Q2.	на Shanling Q2.
@@ -160,30 +131,26 @@ The server's position is older.	The server's position is older.	Позиція �
 Go to the server's 	Go to the server's 	До позиції сервера 
 Upload this Q2's 	Upload this Q2's 	Надіслати позицію Q2 
 Keep and upload 	Keep and upload 	Залишити й надіслати 
-Copy EPUBs to /Books	Copy EPUBs to /Books	Скопіюйте EPUB у /Books
-Tap title to edit search	Tap title to edit search	Торкніться заголовка для пошуку
 Untitled	Untitled	Без назви
 Too many servers	Too many servers	Забагато серверів
 Options	Options	Параметри
 Sort	Sort	Сортування
 Browse Style	Browse Style	Вигляд бібліотеки
 Font Store	Font Store	Магазин шрифтів
-Library View	Library View	Вигляд бібліотеки
 Cover Flow	Cover Flow	Карусель обкладинок
 List View	List View	Список
 Grid View	Grid View	Сітка
 Cannot save setting	Cannot save setting	Не вдалося зберегти налаштування
-Fonts	Fonts	Шрифти
-Installed	Installed	Встановлено
 Downloading font...	Downloading font...	Завантаження шрифту...
 Font installed	Font installed	Шрифт встановлено
-Already installed	Already installed	Вже встановлено
 Font download failed	Font download failed	Помилка завантаження
 Remove font	Remove font	Видалити шрифт
 Confirm remove font	Confirm remove font	Підтвердити видалення
 Font removed	Font removed	Шрифт видалено
 Font removal failed	Font removal failed	Помилка видалення
 User Guide	User Guide	Посібник користувача
+min	min	хв
+Default	Default	Стандарт
 Receive books	Receive books	Отримати книги
 From Koona Books or a browser	From Koona Books or a browser	З Koona Books або браузера
 Progress sync	Progress sync	Синхронізація
@@ -215,3 +182,28 @@ Cannot save reading list	Cannot save reading list	Список не збереж
 Synced by percentage	Synced by percentage	Місце за відсотком
 Set up sync in Online	Set up sync in Online	Налаштуйте в розділі Онлайн
 Not a complete book	Not a complete book	Книга неповна
+Cover Flow settings	Cover Flow settings	Налаштування Cover Flow
+Cover size	Cover size	Розмір обкладинок
+Spacing	Spacing	Інтервал
+Reflections	Reflections	Відображення
+Animation	Animation	Анімація
+Small	Small	Малий
+Large	Large	Великий
+Narrow	Narrow	Вузький
+Wide	Wide	Широкий
+Strong	Strong	Сильні
+Slow	Slow	Повільно
+Fast	Fast	Швидко
+Reset to defaults	Reset to defaults	Скинути
+Smooth text	Smooth text	Згладжування
+Time left	Time left	Залишилось
+Sync highlights	Sync highlights	Синхр. виділень
+Syncing highlights...	Syncing highlights...	Синхронізація виділень...
+Highlights are in step	Highlights are in step	Виділення збігаються
+Highlights need a Kavita server	Highlights need a Kavita server	Для виділень потрібен сервер Kavita
+Only EPUB highlights sync	Only EPUB highlights sync	Лише виділення з EPUB
+Kavita does not have this file	Kavita does not have this file	У Kavita немає цього файлу
+Kavita refused the key	Kavita refused the key	Kavita відхилила ключ
+Needs Kavita 0.8.8 or newer	Needs Kavita 0.8.8 or newer	Потрібна Kavita 0.8.8 або новіша
+Sync stopped	Sync stopped	Синхронізацію зупинено
+Cannot save highlights	Cannot save highlights	Не вдалося зберегти виділення

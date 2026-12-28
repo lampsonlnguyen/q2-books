@@ -642,6 +642,7 @@ class Reader {
   GfxRenderer renderer_;
   EpdFont bodyFont_;
   books::SmoothGlyphs smoothGlyphs_;  // book text from the fonts' TrueType files
+  bool referenceDraw_=false;  // tests: every page the long way (captureGrayPlanes)
   std::vector<uint8_t> cpfontAlpha_;  // the last page's coverage as CrossPoint drew it
   FontDecompressor decompressor_;
   FontCacheManager fontCache_;
@@ -755,8 +756,10 @@ class Reader {
   template<typename PagePtr>
   void drawSmoothGlyphs(const PagePtr& page) {
     if(smoothGlyphs_.empty())return;
-    cpfontAlpha_.resize(HalDisplay::PIXELS);  // for smoothGlyphAgreement
-    if(!display_.currentAlpha(cpfontAlpha_.data()))cpfontAlpha_.clear();
+    if(referenceDraw_) {  // for smoothGlyphAgreement
+      cpfontAlpha_.resize(HalDisplay::PIXELS);
+      if(!display_.currentAlpha(cpfontAlpha_.data()))cpfontAlpha_.clear();
+    }
     renderer_.setGlyphHook(&smoothGlyphs_,GfxRenderer::GlyphHookMode::Erase);
     page->render(renderer_,upstreamFontId_,preferences_.margin,TOP);
     renderer_.setGlyphHook(&smoothGlyphs_,GfxRenderer::GlyphHookMode::Draw);
@@ -3111,12 +3114,39 @@ class Reader {
   // turns it off.
   template<typename PagePtr>
   void captureGrayPlanes(const PagePtr& page) {
+    if(!smoothTextOn())return;
+    grayPass(page);
+    drawSmoothGlyphs(page);
+  }
+  bool smoothTextOn() const {
     static const bool enabled=[]{
       const char* v=std::getenv("BOOKS_SMOOTH_TEXT");
       return !(v && std::strcmp(v,"0")==0);
     }();
+    return enabled && preferences_.smoothText && display_.getFrameBuffer();
+  }
+  // A new page with smooth text, shown as captureGrayPlanes leaves it but for
+  // less work: CrossPoint's version of a glyph that FreeType draws is left
+  // out from the start, not drawn three times and painted out. A page of the
+  // reading font alone then takes two passes; one with images or another
+  // script's text takes the two grey ones as well.
+  template<typename PagePtr>
+  bool renderSmoothPage(const PagePtr& page) {
+    if(referenceDraw_ || smoothGlyphs_.empty() || !smoothTextOn())return false;
+    using Mode=GfxRenderer::GlyphHookMode;
+    renderer_.clearScreen(0xff);
+    (void)smoothGlyphs_.takeOthers();
+    renderer_.setGlyphHook(&smoothGlyphs_,Mode::Skip);
+    page->render(renderer_,upstreamFontId_,preferences_.margin,TOP);
+    if(smoothGlyphs_.takeOthers() || page->hasImages())grayPass(page);
+    renderer_.setGlyphHook(&smoothGlyphs_,Mode::Draw);
+    page->render(renderer_,upstreamFontId_,preferences_.margin,TOP);
+    renderer_.setGlyphHook(nullptr,Mode::Off);
+    return pageHasVisibleInk();
+  }
+  template<typename PagePtr>
+  void grayPass(const PagePtr& page) {
     uint8_t* framebuffer=display_.getFrameBuffer();
-    if(!enabled || !preferences_.smoothText || !framebuffer)return;
     std::vector<uint8_t> bw(framebuffer,framebuffer+HalDisplay::BUFFER_SIZE);
     renderer_.clearScreen(0x00);
     renderer_.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
@@ -3129,7 +3159,6 @@ class Reader {
     renderer_.setRenderMode(GfxRenderer::BW);
     std::memcpy(framebuffer,bw.data(),bw.size());
     display_.setGrayPage(framebuffer);
-    drawSmoothGlyphs(page);
   }
   void render() {
     display_.clearZones();  // a cached page is copied, not cleared
@@ -3160,6 +3189,14 @@ class Reader {
         std::fprintf(stderr,
             "Books: page %zu in spine %d unavailable; refusing blank cache\n",
             currentPage_,currentSpine_);
+        return;
+      }
+      if(renderSmoothPage(page)) {
+        lastRenderOk_=true;
+        cacheRenderedPage(page.get());
+        drawProgress();
+        applyPagePalette();
+        paintHighlightOverlay();
         return;
       }
       renderer_.clearScreen(0xff);
@@ -3325,6 +3362,15 @@ class Reader {
       for(int x=0;x<HalDisplay::DISPLAY_WIDTH;++x)mix(levels[static_cast<size_t>(y)*HalDisplay::DISPLAY_WIDTH+x]);
     }
     return hash;
+  }
+  void useSmoothText(bool on) {preferences_.smoothText=on;}
+  void setReferenceDraw(bool on) {referenceDraw_=on;clearRasterCache();}
+  // Microseconds to draw this page anew, or from the raster cache.
+  long long timeRender(bool fresh) {
+    if(fresh)clearRasterCache();
+    const auto start=ReaderClock::now();
+    render();
+    return std::chrono::duration_cast<std::chrono::microseconds>(ReaderClock::now()-start).count();
   }
   bool lastRenderSucceeded() const { return lastRenderOk_; }
   bool pageHasVisibleInk() const {
@@ -7871,8 +7917,23 @@ int main(int argc,char** argv) {
     const size_t limit=argc==4?static_cast<size_t>(std::strtoul(argv[3],nullptr,10)):65536;
     size_t pages=0;
     uint64_t all=14695981039346656037ull;
+    size_t differing=0;
+    const char* compare=std::getenv("BOOKS_HASH_COMPARE");  // each page the long way too
     for(;;) {
       const uint64_t hash=reader.shownPageHash();
+      if(compare) {
+        reader.setReferenceDraw(true);
+        if(reader.shownPageHash()!=hash) {
+          ++differing;
+          std::printf("page %zu differs from its reference\n",pages);
+          if(differing==1 && std::strchr(compare,'/')) {
+            (void)reader.savePgm(std::string(compare)+"/reference.pgm",true);
+            reader.setReferenceDraw(false);
+            (void)reader.savePgm(std::string(compare)+"/shown.pgm",true);
+          }
+        }
+        reader.setReferenceDraw(false);
+      }
       std::printf("page %zu %016llx\n",pages,static_cast<unsigned long long>(hash));
       all=(all^hash)*1099511628211ull;
       if(++pages>=limit)break;
@@ -7881,6 +7942,37 @@ int main(int argc,char** argv) {
       if(!moved)break;
     }
     std::printf("Books page hash: %zu pages %016llx\n",pages,static_cast<unsigned long long>(all));
+    return differing?1:0;
+  }
+  // The cost of drawing pages, for the host, QEMU and the Q2 itself (over adb):
+  // smooth text, the same the long way, and plain. --bench-draw BOOK [PAGES]
+  if((argc==3 || argc==4) && std::strcmp(argv[1],"--bench-draw")==0) {
+    Reader reader(argv[2]);
+    if(!reader.open())return 3;
+    const size_t limit=std::clamp<size_t>(argc==4?std::strtoul(argv[3],nullptr,10):40,1,2000);
+    const bool smooth=reader.preferences().smoothText;
+    std::array<std::vector<long long>,4> times;
+    for(size_t page=0;page<limit;++page) {
+      (void)reader.timeRender(true);  // its glyphs off the card first
+      times[0].push_back(reader.timeRender(true));
+      times[3].push_back(reader.timeRender(false));
+      reader.setReferenceDraw(true);
+      times[1].push_back(reader.timeRender(true));
+      reader.setReferenceDraw(false);
+      reader.useSmoothText(!smooth);
+      times[2].push_back(reader.timeRender(true));
+      reader.useSmoothText(smooth);
+      bool moved=reader.move(1);
+      while(!moved && reader.isBuilding()) {(void)reader.buildNextPages(4);moved=reader.move(1);}
+      if(!moved)break;
+    }
+    const char* names[]={smooth?"smooth":"plain","reference",smooth?"plain":"smooth","cached"};
+    for(size_t i=0;i<times.size();++i) {
+      std::sort(times[i].begin(),times[i].end());
+      const auto n=times[i].size();
+      std::printf("Books draw %s: pages=%zu p50_us=%lld p95_us=%lld max_us=%lld\n",names[i],n,
+                  times[i][(n-1)/2],times[i][(n-1)*95/100],times[i].back());
+    }
     return 0;
   }
   if(argc==4 && std::strcmp(argv[1],"--card-info-preview")==0) {
@@ -8036,6 +8128,8 @@ int main(int argc,char** argv) {
     reader.report();
     if (render && !reader.savePgm(output,smooth)) return 4;
     if (smoothCheck) {
+      reader.setReferenceDraw(true);
+      reader.render();
       size_t pixels=0;double dx=0,dy=0;
       const double iou=reader.smoothGlyphAgreement(&pixels,&dx,&dy);
       if(iou<0){std::puts("Books smooth glyph agreement: no TrueType glyphs on the page");return 6;}

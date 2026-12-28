@@ -7,9 +7,10 @@ that language, `.books/lang/<code>.tsv`. If there is no Books translation,
 it uses shared labels from Q2 Pod's active language pack when the key and
 English text both match. Other labels appear in English.
 
-Books ships tables for `de`, `es`, `fr`, `it`, `pl`, `ru`, `uk` and `vi`,
-plus core menu labels for `hi`, `ja`, `ko`, `th`, `zh_CN` and `zh_HK`.
-Corrections to the translations are welcome.
+Books ships a complete table for `vi`, most labels for `ja`, `ko`, `th`,
+`zh_CN`, `zh_HK`, `de`, `es`, `fr`, `it`, `pl`, `ru` and `uk`, and core menu
+labels for `hi`. They still need a review by native speakers.
+Corrections are welcome.
 
 The tables use Q2 Pod's language-pack format, and the code is Q2 Pod's
 (`de`, `fr`, `zh_CN`...): a first line `# ` and the language's own name,

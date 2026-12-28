@@ -22,9 +22,11 @@ CrossPoint reader host-renderer preview of Vietnamese EPUB text at 375 × 320 (D
 ## Features in the source
 
 - EPUB, TXT, Markdown, local HTML and supported DRM-free MOBI/PRC use CrossPoint pagination, illustrations, multilingual shaping and font fallback. MOBI/PRC (including Kindle high compression and KF8-only files) uses a lightweight text-only importer: basic formatting, chapter jumps from headings, page breaks and the book's contents page, title/author and cover thumbnails; inline images and internal links are skipped to keep it fast.
-- Cover Flow, Grid and List library views; alphabetical jump, search, metadata, favorites, collections, reading status and numeric series grouping.
+- Cover Flow (with size, spacing, reflection and animation settings), Grid and List library views; alphabetical jump, search, metadata, favorites, collections, reading status and numeric series grouping.
 - Home recent-books carousel with color covers, progress and resume; wheel and touchscreen navigation.
 - Bookmarks, highlights, dictionary lookup, footnote/link navigation, reading progress and typography controls; installed reading font sizes 8–14 pt.
+- Time left in the chapter at your own pace; smooth text you can turn off.
+- Highlights shared with Kavita 0.8.8 or newer ([how](docs/USER-MANUAL.md#highlights-with-kavita)).
 - Local reading statistics, per-book totals, daily minute and page goals, and reading streaks.
 - EPUB in-book search with bounded results, highlighted matches and return to the original position.
 - Supported publisher TTF/OTF fonts with fallback and user override; language-aware hyphenation using bundled patterns.
@@ -68,8 +70,16 @@ D-pad left/right, LB/RB, horizontal left stick and Y/Menu remain the firmware's 
 
 The 1.x series establishes the core Books experience. Starting with **v2.0.0**, new releases focus on optional enhancements, additional formats, refinement and compatibility rather than rebuilding the reader. Preserve the existing reading engine, user data, UI, responsive controls and low memory/CPU usage on the Q2's 128 MB of shared RAM.
 
-The following version assignments are planning targets, not release commitments. All unchecked items are outstanding. Hardware validation remains distinct from feature completion; a mature core does not imply that every physical-device test has passed.
+Section numbers are planning targets from before the work; the finished items shipped in v2.2.1. All unchecked items are outstanding, and most need a physical Q2, a real server or a native speaker. Hardware validation remains distinct from feature completion; a mature core does not imply that every physical-device test has passed.
 
+### v2.0.0 — Cover Flow customization
+
+Done in v2.2.1: **Options → Cover Flow settings**.
+
+- [x] 2.0-M1 — Bounded settings for cover size, spacing, reflections and animation speed; the defaults are the original geometry, pixel for pixel.
+- [x] 2.0-M2 — Themed wheel and touch controls, a live preview and a reset row.
+- [x] 2.0-M3 — Atomic saving; out-of-range values are clamped; drawing, hit testing and cover loading share one geometry.
+- [x] 2.0-M4 — Every combination tested for staying inside the cover band and for hit testing; checked in all four themes, light and dark. No work while idle. Rendering cost on a physical Q2 is part of the hardware checks below.
 
 ### v2.1.2 target — Finish DRM-free MOBI and PRC support
 
@@ -87,33 +97,37 @@ Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing re
 ### v2.2.0 — Reader and language enhancements
 
 - [ ] Native-speaker review of the [menu translations](crosspoint-core/lang/README.md).
-- [ ] Add Books-specific labels for Japanese, Korean, Thai and Chinese.
-- [ ] Benchmark direct reading TTF/OTF fonts on Q2 before expanding support beyond the current .cpfont files in Fonts/. Keep embedded-font support separate from external reading-font loading.
+- [x] Books-specific labels for Japanese, Korean, Thai and Chinese (Simplified and Hong Kong): 230 texts each, was 55. Written without a native speaker, so they are part of the review above.
+- [ ] **Needs a physical Q2:** benchmark direct reading TTF/OTF fonts before expanding support beyond the current .cpfont files in Fonts/. Keep embedded-font support separate from external reading-font loading.
 
 ### v2.3.0 — Library and server enhancements
 
-- [ ] Add Kavita highlight synchronization through its separate REST API, including authentication, chapter identifiers and highlight format compatibility (Kavita 0.8.8+). KOReader synchronization currently stores reading position only.
-- [ ] Measure and optimize 4,000-book scanning and folder browsing on a physical Q2 SD card.
+- [x] Kavita highlight synchronization (**Reading settings → Sync highlights**, Kavita 0.8.8+): written from Kavita 0.9.2's source and tested against a stand-in server.
+- [ ] Try highlight synchronization on a real Kavita server.
+- [x] 4,000-book scanning: folders and files that are not books are no longer looked up; ready in 15 ms with 15 MB on a PC.
+- [ ] **Needs a physical Q2:** measure 4,000-book scanning and folder browsing from an SD card.
 
 ### v2.4.0 — EPUB fidelity and rendering refinement
 
-- [ ] Compare the test corpus pixel for pixel with upstream CrossPoint using identical settings; document allowed differences, including ruby and table layout.
-- [ ] Extend the corpus from public-domain excerpts to full-length books with tables, ruby, CJK and Indic text.
-- [ ] Measure chapter-layout RAM and page-turn latency on Q2, including the existing parse changes.
+- [x] Pixel comparison with upstream CrossPoint, with the allowed differences documented: [upstream comparison](docs/upstream-comparison.md).
+- [x] Full-length public-domain books with tables, ruby, CJK and Arabic text: 17 books, 38,500 pages.
+- [ ] Add a full-length book in an Indic script.
+- [ ] **Needs a physical Q2:** measure chapter-layout RAM and page-turn latency ([Compatibility and test report](docs/COMPATIBILITY.md) has the steps).
 
 ### v2.5.0 — Reading and UI polish
 
-- [ ] Measure page-turn time and battery impact of smooth text (currently draws each new page five times); add a Reading settings switch.
-- [ ] Add time remaining in the current chapter.
+- [x] Smooth text switch in Reading settings. A new page now takes two passes instead of five, four with images or other scripts, with identical pixels: about six times faster on a PC, close to plain text.
+- [ ] **Needs a physical Q2:** battery impact of smooth text.
+- [x] Time remaining in the current chapter, at the reader's own pace, with a switch.
 
 ### v2.6.0 — Distribution, documentation and packaging
 
-- [ ] Publish a device compatibility and test report.
-- [ ] Expand the troubleshooting guide and add a user manual.
-- [ ] Complete the font and dependency license audit; bundled font licenses are collected in .books/fonts/CrossPoint-font-licenses.txt.
-- [ ] Coordinate Q2 Pod App Store integration: upstream must remove the reserved books ID (patch/netupdate.c) and enable lampsonlnguyen/q2-books in sources.list. Until then, install from the release ZIP at the SD card root.
-- [ ] Coordinate removal of the duplicate built-in Books Library entry when upstream hands over the name.
-- [ ] Remove the one-time .crosspod migration only after legacy upgrades are complete.
+- [x] [Compatibility and test report](docs/COMPATIBILITY.md).
+- [x] [User manual](docs/USER-MANUAL.md) with troubleshooting, also in the release ZIP as `.books/README.txt`.
+- [x] [License audit](crosspoint-core/licenses/README.md). Release ZIPs now carry every notice in `.books/LICENSES.txt`.
+- [x] Q2 Pod App Store: Books is in upstream's sources.list.
+- [x] No duplicate built-in Books entry remains upstream (checked 2026-12-28).
+- [ ] Remove the one-time .crosspod migration only after legacy upgrades are complete. Kept for now: removing it early would lose reading positions.
 
 ### Continuous validation — existing features and physical-device QA
 
@@ -154,6 +168,9 @@ CBZ, custom reader themes and text-to-speech remain deferred until their resourc
 
 ## Development
 
+- [User manual](docs/USER-MANUAL.md) — controls, settings, Wi-Fi, troubleshooting.
+- [Compatibility and test report](docs/COMPATIBILITY.md) — what was tested, and what still needs a physical Q2.
+- [Comparison with upstream CrossPoint](docs/upstream-comparison.md)
 - [Technical reference](docs/TECHNICAL.md) — architecture, features, storage, controls, limits and design constraints.
 - [Outstanding roadmap](docs/ROADMAP.md) — unfinished features and validation only.
 - [Build and release guide](docs/releasing.md) — local tests, CI, packaging and troubleshooting.
@@ -163,4 +180,4 @@ Q2 Pod owns power and suspend; Books checkpoints reading state and exits cleanly
 
 ## Licensing
 
-See [CrossPoint's original MIT license](crosspoint-core/LICENSE-CROSSPOINT) and the third-party notices under `crosspoint-core/licenses/`. Preserve upstream and dependency attribution.
+See [CrossPoint's original MIT license](crosspoint-core/LICENSE-CROSSPOINT) and the [license audit](crosspoint-core/licenses/README.md) of every part. Release ZIPs carry all the notices in `.books/LICENSES.txt`. Preserve upstream and dependency attribution.

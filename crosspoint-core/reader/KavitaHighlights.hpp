@@ -66,7 +66,7 @@ class KavitaClient {
     if(r.status==404)return "Needs Kavita 0.8.8 or newer";
     return r.error.empty()?"Kavita error "+std::to_string(r.status):r.error;
   }
-  // Kavita before 0.8.9 takes a plugin's token instead of the key itself.
+  // An older Kavita may take only a plugin's token, not the key itself.
   bool signIn() {
     if(token_)return false;
     token_=true;

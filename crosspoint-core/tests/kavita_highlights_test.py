@@ -96,7 +96,7 @@ class Kavita:
 class State:
     def __init__(self, book_hash):
         self.hash, self.annotations, self.next = book_hash, [], 100
-        self.old = False        # before 0.8.9: a plugin's token only
+        self.old = False        # takes a plugin's token only
         self.fail_after = None  # creations before the server breaks
         self.garbage = False
         self.log = []

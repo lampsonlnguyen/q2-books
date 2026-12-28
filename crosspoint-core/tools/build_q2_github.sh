@@ -283,9 +283,36 @@ mkdir -p "$card/.books" "$card/Books"
 cp "$elf" "$card/.books/books-engine"
 cp crosspoint-core/platform/q2/books-launcher.sh "$card/.books/q2-books"
 printf 'name=Books\ngame=1\nrow=library\nrelocatable=1\n' > "$card/.books/q2app"
-cp docs/q2-books-card-app.md "$card/.books/README.txt"
-printf '\nMD4C license\n' >> "$card/.books/README.txt"
-cat crosspoint-core/licenses/MD4C.md >> "$card/.books/README.txt"
+cp docs/USER-MANUAL.md "$card/.books/README.txt"
+# Every notice that must go with the binary (crosspoint-core/licenses/README.md).
+notices="$card/.books/LICENSES.txt"
+{
+  printf 'Books for the Shanling Q2: licenses\n\n'
+  printf 'Books is free software under the GNU GPL, version 3 (at the end of this file).\n'
+  printf 'Its source is at https://github.com/lampsonlnguyen/q2-books\n'
+  printf 'Portions of this software are copyright The FreeType Project (www.freetype.org).\n'
+  printf 'This software is based in part on the work of the Independent JPEG Group.\n'
+  printf 'ca-bundle.pem holds the root certificates of the Mozilla CA program (MPL 2.0,\n'
+  printf 'https://www.mozilla.org/MPL/2.0/), as Debian and Ubuntu package them.\n'
+} > "$notices"
+while IFS='|' read -r name file; do
+  test -s "$file" || { echo "::error::Missing license: $file"; exit 1; }
+  printf '\n%s\n%s\n%s\n\n' "$(printf '=%.0s' {1..72})" "$name" "$(printf '=%.0s' {1..72})" >> "$notices"
+  cat "$file" >> "$notices"
+done <<NOTICES
+CrossPoint Reader|crosspoint-core/LICENSE-CROSSPOINT
+Code borrowed by CrossPoint Reader|crosspoint-core/LICENSE-BORROWED-CODE
+FreeInk|crosspoint-core/LICENSE-FREEINK
+MD4C|crosspoint-core/licenses/MD4C.md
+zlib|$work/zlib/LICENSE
+Expat|$work/expat/COPYING
+libjpeg-turbo|$work/libjpeg/LICENSE.md
+Independent JPEG Group|$work/libjpeg/README.ijg
+FreeType|$work/freetype/docs/FTL.TXT
+Hyphenation patterns|crosspoint-core/licenses/hyphenation.txt
+LaTeX Project Public License 1.3c|crosspoint-core/licenses/LPPL-1.3c.txt
+GNU General Public License 3|LICENSE
+NOTICES
 # Optional user-editable offline word definitions (UTF-8 TSV). Do not
 # overwrite an existing personal dictionary when copying over an SD card.
 cp crosspoint-core/assets/dictionary-starter.tsv "$card/.books/dictionary-starter.tsv"
@@ -552,7 +579,7 @@ BOOKS_TEST_FONTS="$card/.books/fonts" timeout 180s \
 # logs (v0.8.0-beta shipped a test's progress-*.highlights). Allow-list, so a
 # new kind of state can never leak into a release.
 find "$card/.books" -mindepth 1 -maxdepth 1 ! -name books-engine ! -name q2-books \
-  ! -name q2app ! -name README.txt ! -name NotoSans-OFL.txt ! -name dictionary-starter.tsv \
+  ! -name q2app ! -name README.txt ! -name LICENSES.txt ! -name NotoSans-OFL.txt ! -name dictionary-starter.tsv \
   ! -name connected.conf.example ! -name ca-bundle.pem ! -name fonts ! -name lang -exec rm -rf -- {} +
 find "$card/.books/fonts" -mindepth 1 ! -name '*.cpfont' ! -name '*.txt' ! -name ttf ! -path '*/fonts/ttf/*' -exec rm -rf -- {} +
 find "$card/.books/fonts/ttf" -mindepth 1 ! -name '*.ttf' ! -name books-ttf.txt -exec rm -rf -- {} +
@@ -601,7 +628,7 @@ PYTHON
 done
 # Rendering can create state; remove it again before packaging.
 find "$card/.books" -mindepth 1 -maxdepth 1 ! -name books-engine ! -name q2-books \
-  ! -name q2app ! -name README.txt ! -name NotoSans-OFL.txt ! -name dictionary-starter.tsv \
+  ! -name q2app ! -name README.txt ! -name LICENSES.txt ! -name NotoSans-OFL.txt ! -name dictionary-starter.tsv \
   ! -name connected.conf.example ! -name ca-bundle.pem ! -name fonts ! -name lang -exec rm -rf -- {} +
 # Q2 Pod 1.9.6 Home shortcut preview and legacy list icons.
 # Generate at packaging time using only Python's standard library.
@@ -679,11 +706,12 @@ import re,sys
 names_all=sys.stdin.read().split()
 bad=[n for n in names_all if not re.fullmatch(
   r"(\.books/|\.books/fonts/|\.books/fonts/[^/]+\.(cpfont|txt)|\.books/fonts/ttf/|\.books/fonts/ttf/[a-z]+-(regular|bold|italic|bolditalic)\.ttf|\.books/fonts/ttf/books-ttf\.txt|\.books/lang/|\.books/lang/[A-Za-z_]{2,11}\.tsv|"
-  r"\.books/(books-engine|q2-books|q2app|README\.txt|NotoSans-OFL\.txt|dictionary-starter\.tsv|"
+  r"\.books/(books-engine|q2-books|q2app|README\.txt|LICENSES\.txt|NotoSans-OFL\.txt|dictionary-starter\.tsv|"
   r"connected\.conf\.example|ca-bundle\.pem|icon\.png|icon-40\.png|pane\.png))",n)]
 assert not bad, f"release ZIP carries state or unexpected files: {bad}"
 names=set(n for n in names_all)
 assert {".books/icon.png", ".books/icon-40.png", ".books/pane.png"} <= names, "Q2 app icons missing"
+assert ".books/LICENSES.txt" in names, "licenses missing from the ZIP"
 assert ".books/fonts/ttf/sans-regular.ttf" in names, "Noto Sans TrueType missing"
 assert {n for n in names if n.endswith(".cpfont")} == {
   f".books/fonts/sans-{size}.cpfont" for size in range(8,15)}, "unexpected or missing bitmap fonts"

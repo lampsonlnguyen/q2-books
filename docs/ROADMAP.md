@@ -17,3 +17,87 @@ Done in v2.2.1: **Options → Cover Flow settings**.
 - [x] 2.0-M3 — Atomic saving; out-of-range values are clamped; drawing, hit testing and cover loading share one geometry.
 - [x] 2.0-M4 — Every combination tested for staying inside the cover band and for hit testing; checked in all four themes, light and dark. No work while idle. Rendering cost on a physical Q2 is part of the hardware checks below.
 
+### v2.1.2 target — Finish DRM-free MOBI and PRC support
+
+Status: DRM-free PalmDOC, MOBI 6, hybrid and KF8-only books are read through the bounded text-only importer, with uncompressed, PalmDOC and HUFF/CDIC text. Validation on a physical Q2 with large real books is the remaining item.
+
+- [x] 2.1-M1 — Lightweight PalmDB/PalmDOC/MOBI parser with defined variants, compression and resource limits.
+- [x] 2.1-M2 — File discovery, title/author metadata and cover extraction; unrelated PRC files are ignored.
+- [x] 2.1-M3 — Incremental decoding into the existing CrossPoint reading pipeline. Inline images are deliberately skipped.
+- [x] 2.1-M4 — Chapter navigation, resume, progress, bookmarks, highlights and search; unsupported features documented.
+- [x] 2.1-M5 — Readable errors and bounded work for DRM-protected, malformed, truncated and unsupported files. No DRM removal is planned.
+- [ ] 2.1-M6 — Synthetic host tests are in place; verify latency, peak RAM and battery on physical Q2 hardware.
+
+Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing reading controls, without regressing EPUB/TXT/Markdown/HTML or exceeding practical Q2 resource limits. Full KF8 styling, images and links are out of scope.
+
+### v2.2.0 — Reader and language enhancements
+
+- [ ] Native-speaker review of the [menu translations](../crosspoint-core/lang/README.md).
+- [x] Books-specific labels for Japanese, Korean, Thai and Chinese (Simplified and Hong Kong): 230 texts each, was 55. Written without a native speaker, so they are part of the review above.
+- [ ] **Needs a physical Q2:** benchmark direct reading TTF/OTF fonts before expanding support beyond the current .cpfont files in Fonts/. Keep embedded-font support separate from external reading-font loading.
+
+### v2.3.0 — Library and server enhancements
+
+- [x] Kavita highlight synchronization (**Reading settings → Sync highlights**, Kavita 0.8.8+): written from Kavita 0.9.2's source and tested against a stand-in server.
+- [ ] Try highlight synchronization on a real Kavita server.
+- [x] 4,000-book scanning: folders and files that are not books are no longer looked up; ready in 15 ms with 15 MB on a PC.
+- [ ] **Needs a physical Q2:** measure 4,000-book scanning and folder browsing from an SD card.
+
+### v2.4.0 — EPUB fidelity and rendering refinement
+
+- [x] Pixel comparison with upstream CrossPoint, with the allowed differences documented: [upstream comparison](upstream-comparison.md).
+- [x] Full-length public-domain books with tables, ruby, CJK and Arabic text: 17 books, 38,500 pages.
+- [ ] Add a full-length book in an Indic script.
+- [ ] **Needs a physical Q2:** measure chapter-layout RAM and page-turn latency ([Compatibility and test report](COMPATIBILITY.md) has the steps).
+
+### v2.5.0 — Reading and UI polish
+
+- [x] Smooth text switch in Reading settings. A new page now takes two passes instead of five, four with images or other scripts, with identical pixels: about four times faster in the Q2 program under emulation, six on a PC.
+- [ ] **Needs a physical Q2:** battery impact of smooth text.
+- [x] Time remaining in the current chapter, at the reader's own pace, with a switch.
+
+### v2.6.0 — Distribution, documentation and packaging
+
+- [x] [Compatibility and test report](COMPATIBILITY.md).
+- [x] [User manual](USER-MANUAL.md) with troubleshooting, also in the release ZIP as `.books/README.txt`.
+- [x] [License audit](../crosspoint-core/licenses/README.md). Release ZIPs now carry every notice in `.books/LICENSES.txt`.
+- [x] Q2 Pod App Store: Books is in upstream's sources.list.
+- [x] No duplicate built-in Books entry remains upstream (checked 2026-12-28).
+- [ ] Remove the one-time .crosspod migration only after legacy upgrades are complete. Kept for now: removing it early would lose reading positions.
+
+### Continuous validation — existing features and physical-device QA
+
+These checks apply throughout 2.x and do not imply that the listed features still need to be implemented.
+
+**Document formats and reading activity**
+
+- [ ] Markdown: verify chapter links, images, pagination, resume and peak RAM on a physical Q2.
+- [ ] Local HTML: verify chapter navigation, local images, resume and peak RAM.
+- [ ] Reading activity: measure SD writes, idle CPU and battery during long reading sessions.
+- [ ] Verify screen-off and suspend exclusion against firmware power state; test both activity menus using wheel and touch in light/dark themes.
+- [ ] In-book search: validate EPUB/TXT multilingual queries, chapter boundaries, skipped corrupt chapters, bounded batches, saved anchors, latency and peak RAM; run the pending host TXT/Unicode/multi-batch regressions.
+
+**Library, font and layout regressions**
+
+- [ ] Alphabetical navigation: multilingual 4,000-book shelves and rapid wheel input.
+- [ ] Book details: missing/malformed metadata, cache invalidation and localization.
+- [ ] Collections: moves, duplicates, empty groups and interrupted/read-only writes.
+- [ ] Reading status: completion boundaries, legacy state, rereading and missing files.
+- [ ] Recent carousel: empty/single/full history, themes, languages, startup latency, Centre activation and Return to vertical navigation.
+- [ ] Series: multilingual names, standalone titles, mixed metadata, numeric sorting and cache invalidation.
+- [ ] Embedded fonts: mixed scripts, fallback, pagination and memory churn.
+- [ ] Hyphenation: nested language scopes, mixed scripts, CJK/RTL, font changes and source-anchor resume.
+
+**Physical Q2 stable-release qualification**
+
+- [ ] Record hardware QA matrix: firmware revision, release ZIP SHA-256, SD card type, pass/fail, photos and sanitized logs.
+- [ ] Launch from Library; test wheel sensitivity at 10/50/100/200%, rapid turns, Back, Centre and touch; auto page turn with and without Smart Awake.
+- [ ] Test screen off/on and firmware suspend; exact-paragraph resume; forced exit during layout and downloads.
+- [ ] Test full, read-only, missing, removed and reinserted SD cards; USB storage mode while running.
+- [ ] Test slow/missing Wi-Fi and HTTPS Kavita browsing, downloads and progress push/pull; reject invalid certificates with a readable error.
+- [ ] Measure idle/active RAM, CPU, SD writes, battery drain and heat over a 30-minute session.
+- [ ] Verify one-time migration of reading positions, bookmarks and settings from .crosspod to .books on upgrade.
+
+### Deferred / not planned
+
+CBZ, custom reader themes and text-to-speech remain deferred until their resource cost and compatibility can be evaluated. DRM-free MOBI/PRC is now on the active roadmap; DRM-protected ebooks and clickwheel sound integration are not planned.

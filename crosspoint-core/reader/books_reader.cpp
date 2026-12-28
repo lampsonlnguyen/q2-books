@@ -2607,7 +2607,7 @@ class Reader {
       // English: the bitmap font, cut by characters; translated: the reading
       // font's glyphs, cut by width at the value column.
       const bool english=!books::uiTranslated() && !books::uiTheme().active();
-      const std::string label=english?clippedLabel(labels[item],12):books::trTitle(labels[item]);
+      const std::string label=english?clippedLabel(labels[item],16):books::trTitle(labels[item]);
       const int labelEnd=L::textX()+menuTextWidth(label.c_str(),2);
       const std::string value=english?clippedLabel(values[item],12):
           fitMenuText(books::trTitle(values[item]),L::valueRight()-labelEnd-12);
@@ -3287,6 +3287,18 @@ class Reader {
   }
   // smooth: write each pixel at its smooth-text level (as the LCD shows it)
   // instead of plain black and white.
+  // What is on screen now; |draw| renders the page first.
+  bool saveShown(const std::string& path,bool draw) {
+    if(draw)render();
+    std::vector<uint8_t> levels(HalDisplay::PIXELS);
+    if(!display_.currentAlpha(levels.data()))return false;
+    FILE* f=std::fopen(path.c_str(),"wb");
+    if(!f)return false;
+    bool ok=std::fprintf(f,"P5\n%d %d\n255\n",int(HalDisplay::DISPLAY_WIDTH),int(HalDisplay::DISPLAY_HEIGHT))>0;
+    for(auto& level:levels)level=static_cast<uint8_t>(255-level);
+    ok=std::fwrite(levels.data(),1,levels.size(),f)==levels.size() && ok;
+    return std::fclose(f)==0 && ok;
+  }
   bool savePgm(const std::string& path,bool smooth=false) {
     render();
     auto* pixels=display_.getFrameBuffer();
@@ -7683,6 +7695,20 @@ int main(int argc,char** argv) {
     std::printf("%s: %s\n",ok?"ok":"failed",reader.notice().c_str());
     for(const auto& h:books::loadHighlights(argv[2]))std::printf("%u:%u:%u\n",h.spine,h.begin,h.end);
     return ok?0:1;
+  }
+  // A page with its footer, or the settings at a row, with the statistics in the
+  // state folder: --reader-preview <book> <out.pgm> <page> [row]
+  if((argc==5 || argc==6) && std::strcmp(argv[1],"--reader-preview")==0) {
+    Reader reader(argv[2]);
+    if(!reader.open())return 3;
+    reader.startReadingStatistics();
+    for(int turns=std::atoi(argv[4]);turns>0;) {
+      if(reader.move(1))--turns;
+      else if(!reader.isBuilding() || !reader.buildNextPages(4))break;
+    }
+    if(argc==6)reader.showTypographyMenu(std::atoi(argv[5]));
+    std::printf("minutes left: %d\n",reader.chapterMinutesLeft());
+    return reader.saveShown(argv[3],argc==5)?0:1;
   }
   // Options -> Cover Flow settings: --flow-settings-preview <Books folder> <out.ppm> [n/c/b ...]
   if(argc>=4 && std::strcmp(argv[1],"--flow-settings-preview")==0) {

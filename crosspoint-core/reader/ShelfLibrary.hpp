@@ -84,8 +84,13 @@ inline std::vector<ShelfEntry> scanCardBooks(
       if(filename.size()>240)continue;
       const std::string path=folder.path+"/"+filename;
       if(path.size()>1000)continue;
+      // The directory names each entry's kind: of 4,000 entries on a FAT card,
+      // only books and unnamed kinds are worth a lookup, and that one from the
+      // open folder rather than down the whole path again.
+      if(entry->d_type==DT_LNK || (entry->d_type==DT_REG && !isBookFilename(filename)))continue;
       struct stat st{};
-      if(lstat(path.c_str(),&st)!=0)continue;
+      if(entry->d_type==DT_DIR)st.st_mode=S_IFDIR;
+      else if(fstatat(dirfd(dir),entry->d_name,&st,AT_SYMLINK_NOFOLLOW)!=0)continue;
       if(S_ISDIR(st.st_mode)) {
         if(folder.depth<limits.maxDepth &&
            discoveredFolders+nested.size()<limits.maxFolders)

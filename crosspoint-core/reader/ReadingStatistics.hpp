@@ -149,6 +149,19 @@ class ReadingStatistics {
     return total;
   }
 
+  // Active seconds a credited page takes: this book's once five pages are
+  // known, else every book's together, else 0. Kept to 3 s..10 min a page.
+  double secondsPerPage(const std::string& id) const {
+    const auto pace=[](const ReadingTotals& t) {
+      return t.pages<5 || t.seconds==0?0.:std::clamp(static_cast<double>(t.seconds)/t.pages,3.,600.);
+    };
+    if(const auto at=books_.find(id);at!=books_.end())
+      if(const double own=pace(at->second.totals);own>0)return own;
+    ReadingTotals all;
+    for(const auto& [key,book]:books_)all+=book.totals;
+    return pace(all);
+  }
+
   static bool qualifying(const ReadingTotals& total) {
     return total.seconds>=60 || total.pages>0;
   }

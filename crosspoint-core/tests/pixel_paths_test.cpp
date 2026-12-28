@@ -86,7 +86,7 @@ void referenceDraw(uint32_t* frame,const books::FlowCover& cover,float distance,
   for(int x=0;x<flow::width;++x) {
     flow::Column c{};
     if(!flow::project(cover,distance,x,c))continue;
-    const int end=c.y+c.h,reflection=std::max(1,c.h*32/flow::maxArtHeight);
+    const int end=c.y+c.h,reflection=std::max(1,c.h*32/books::FlowLook{}.artHeight());
     for(int y=std::max(flow::top,c.y);y<std::min(flow::bottom,end+reflection);++y) {
       auto& pixel=frame[y*flow::width+x];
       if(y<end) {

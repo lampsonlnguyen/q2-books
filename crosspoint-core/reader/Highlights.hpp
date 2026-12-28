@@ -98,25 +98,30 @@ inline bool saveHighlights(const std::string& book,
   std::remove(tmp.c_str());
   return false;
 }
-inline bool addHighlight(const std::string& book,Highlight entry) {
+// Adds |entry| to a book's highlights in memory. Merges intersecting/touching
+// highlights in one spine, keeping a bounded ordered set.
+inline bool mergeHighlight(std::vector<Highlight>& items,Highlight entry) {
   if(!validHighlight(entry))return false;
-  auto items=loadHighlights(book);
-  // Merge intersecting/touching highlights in one spine, keeping a bounded
-  // ordered set and preventing duplicate writes.
-  for(auto it=items.begin();it!=items.end();) {
+  auto next=items;
+  for(auto it=next.begin();it!=next.end();) {
     if(it->spine==entry.spine && it->begin<=entry.end && entry.begin<=it->end) {
       entry.begin=std::min(entry.begin,it->begin);
       entry.end=std::max(entry.end,it->end);
-      it=items.erase(it);
+      it=next.erase(it);
     } else ++it;
   }
-  if(items.size()>=kMaxHighlights)return false;
-  items.push_back(entry);
-  std::sort(items.begin(),items.end(),[](const Highlight& a,const Highlight& b){
+  if(next.size()>=kMaxHighlights)return false;
+  next.push_back(entry);
+  std::sort(next.begin(),next.end(),[](const Highlight& a,const Highlight& b){
     if(a.spine!=b.spine)return a.spine<b.spine;
     return a.begin<b.begin;
   });
-  return saveHighlights(book,items);
+  items=std::move(next);
+  return true;
+}
+inline bool addHighlight(const std::string& book,Highlight entry) {
+  auto items=loadHighlights(book);
+  return mergeHighlight(items,entry) && saveHighlights(book,items);
 }
 inline bool removeHighlightAt(const std::string& book,uint32_t spine,uint32_t offset) {
   auto items=loadHighlights(book);

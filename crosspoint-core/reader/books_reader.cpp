@@ -69,6 +69,7 @@
 #include "OpdsCover.hpp"
 #include "BookReceiver.hpp"
 #include "ReadingList.hpp"
+#include "KavitaHighlights.hpp"
 #include "KoreaderSync.hpp"
 #include "UserGuide.hpp"
 #include <ProgressMapper.h>
@@ -137,7 +138,8 @@ constexpr auto positionSaveInterval = std::chrono::seconds(5);
 // Reading settings rows (showTypographyMenu): 16 settings/actions, then Focus
 // reading (16), Auto turn (17) and Go to percent (18).
 constexpr int kPageWarmthItem = 24;
-constexpr int kTypographyItems = 25;
+constexpr int kSmoothTextItem = 25, kTimeLeftItem = 26, kHighlightSyncItem = 27;
+constexpr int kTypographyItems = 28;
 
 // A finite ceiling also covers a shutdown signal arriving just before poll.
 int waitForReaderInput(const books::Q2SocketInput& input,ReaderClock::time_point deadline) {
@@ -171,6 +173,19 @@ int loadWheelSensitivity() {
   return books::defaultWheelSensitivity;
 }
 
+// Page draws of a profiled session (SessionProfile): those rendered anew, and
+// those from the raster cache.
+struct PageDrawProfile {
+  bool enabled=false;
+  std::vector<uint32_t> drawn,cached;  // microseconds
+  static void print(const char* name,std::vector<uint32_t>& us) {
+    if(us.empty())return;
+    std::sort(us.begin(),us.end());
+    const auto at=[&](size_t percent) {return us[(us.size()-1)*percent/100];};
+    std::fprintf(stderr,"Books pages %s: count=%zu p50_us=%u p95_us=%u max_us=%u\n",
+                 name,us.size(),at(50),at(95),us.back());
+  }
+} pageDraws;
 class SessionProfile {
   ReaderClock::time_point start_=ReaderClock::now();
   struct rusage initial_{};
@@ -182,10 +197,13 @@ class SessionProfile {
   SessionProfile() {
     const char* value=std::getenv("BOOKS_PROFILE_SESSION");
     enabled_=value && std::strcmp(value,"1")==0 && getrusage(RUSAGE_SELF,&initial_)==0;
+    pageDraws.enabled=enabled_;
   }
   ~SessionProfile() {
     struct rusage usage{};
     if(!enabled_ || getrusage(RUSAGE_SELF,&usage)!=0)return;
+    PageDrawProfile::print("drawn",pageDraws.drawn);
+    PageDrawProfile::print("cached",pageDraws.cached);
     const auto elapsed=std::chrono::duration_cast<std::chrono::milliseconds>(
         ReaderClock::now()-start_).count();
     std::fprintf(stderr,
@@ -1450,6 +1468,105 @@ class Reader {
     typographyNotice_="Remote position applied";
     return true;
   }
+  // One chapter's text and element paths, read as in-book search reads it.
+  bool readChapterText(ZipFile& zip,int spine,books::ChapterText& text) {
+    const auto item=upstreamEpub_->getSpineItem(spine);
+    size_t bytes=0;
+    if(!zip.getInflatedFileSize(item.href.c_str(),&bytes) || !bytes || bytes>MAX_SEARCH_XML_BYTES)return false;
+    std::unique_ptr<XML_ParserStruct,decltype(&XML_ParserFree)> parser(XML_ParserCreate(nullptr),&XML_ParserFree);
+    if(!parser)return false;
+    text.attach(parser.get());
+    ChapterXmlSink sink(parser.get(),MAX_SEARCH_XML_BYTES);
+    return zip.readFileToStream(item.href.c_str(),sink,4096,true) && sink.finish() && text.usable();
+  }
+  // Reading settings -> Sync highlights: exchanges this book's highlights with
+  // Kavita (KavitaHighlights.hpp). Adds on both sides, removes on neither.
+  bool syncHighlights() {
+    const auto config=books::loadConnectedConfig();
+    if(!config.syncConfigured()) {typographyNotice_="Set up sync in Online";return false;}
+    const auto server=books::kavitaServer(config.syncUrl);
+    if(!server.valid()) {typographyNotice_="Highlights need a Kavita server";return false;}
+    if(!upstreamEpub_ || packagePath_!=bookPath_) {typographyNotice_="Only EPUB highlights sync";return false;}
+    const auto hash=syncDocumentHash();
+    if(hash.empty()) {typographyNotice_="Cannot hash EPUB";return false;}
+    books::KavitaClient kavita(server);
+    books::KavitaBook book;
+    std::string error;
+    const auto details=shelfDetails();
+    std::string file=bookPath_.substr(bookPath_.find_last_of('/')+1);
+    file=file.substr(0,file.find_last_of('.'));
+    std::vector<books::KavitaAnnotation> remote;
+    if(!kavita.findBook({details.title,file,details.author},hash,book,error) ||
+       !kavita.annotations(book,remote,error)) {
+      typographyNotice_=error.empty()?"Sync stopped":error;
+      return false;
+    }
+    auto local=books::loadHighlights(bookPath_);
+    const auto ledger=books::loadKavitaLedger(bookPath_);
+    const auto known=[&](int id) {
+      return std::any_of(ledger.begin(),ledger.end(),[&](const auto& e){return e.id==id;});
+    };
+    ZipFile zip(packagePath_);
+    const int spines=upstreamEpub_->getSpineItemsCount();
+    std::set<int> chapters;
+    for(const auto& h:local)chapters.insert(static_cast<int>(h.spine));
+    for(const auto& a:remote)chapters.insert(a.page);
+    size_t sent=0,received=0,skipped=0;
+    std::vector<books::SyncedHighlight> learned;
+    std::vector<books::ClipText> clips;
+    auto merged=local;
+    for(const int spine:chapters) {
+      if(interrupted || !error.empty())break;
+      const auto here=[&](const auto& h){return static_cast<int>(h.spine)==spine;};
+      const auto waiting=std::count_if(local.begin(),local.end(),here)+
+          std::count_if(remote.begin(),remote.end(),[&](const auto& a){return a.page==spine;});
+      books::ChapterText text;  // one chapter in memory at a time
+      if(spine>=spines || !readChapterText(zip,spine,text)) {skipped+=static_cast<size_t>(waiting);continue;}
+      std::vector<books::Highlight> there;
+      for(const auto& a:remote) {
+        if(a.page!=spine)continue;
+        const auto range=text.find(a.text,a.startPath);
+        const books::Highlight h{static_cast<uint32_t>(spine),range.begin,range.end};
+        if(!books::validHighlight(h)) {if(!known(a.id))++skipped;continue;}
+        there.push_back(h);
+        if(known(a.id))continue;
+        const bool have=std::any_of(merged.begin(),merged.end(),[&](const auto& l){return books::coversHighlight(l,h);});
+        if(!have) {
+          if(!books::mergeHighlight(merged,h)) {++skipped;continue;}
+          clips.push_back({h.spine,h.begin,h.end,a.text});
+          ++received;
+        }
+        learned.push_back({a.id,h});
+      }
+      for(const auto& h:local) {
+        if(!here(h) || interrupted)continue;
+        if(std::any_of(there.begin(),there.end(),[&](const auto& t){return books::coversHighlight(t,h);}) ||
+           std::any_of(ledger.begin(),ledger.end(),[&](const auto& e){return books::coversHighlight(e.range,h);}))continue;
+        books::ChapterText::Passage passage;
+        if(!text.passage({h.begin,h.end},passage)) {++skipped;continue;}
+        int id=0;
+        if(!kavita.create(book,spine,passage,id,error))break;
+        ++sent;
+        // At once: a sync cut off here must not send it again.
+        (void)books::appendKavitaLedger(bookPath_,{{id,h}});
+      }
+    }
+    // The highlights first: a ledger naming one not saved would hide it.
+    bool saved=true;
+    if(received) {
+      saved=books::saveHighlights(bookPath_,merged);
+      if(saved)for(const auto& clip:clips)(void)books::rememberClipText(bookPath_,clip);
+      highlightsLoaded_=false;
+    }
+    if(saved)(void)books::appendKavitaLedger(bookPath_,learned);
+    if(!saved)typographyNotice_="Cannot save highlights";
+    else if(!error.empty())typographyNotice_=error;
+    else if(interrupted)typographyNotice_="Sync stopped";
+    else if(!sent && !received && !skipped)typographyNotice_="Highlights are in step";
+    else typographyNotice_="Sent "+std::to_string(sent)+", received "+std::to_string(received)+
+        (skipped?", skipped "+std::to_string(skipped):"");
+    return saved && error.empty() && !interrupted;
+  }
   // A pop-up over the page: |lines| of text, then |rows|, the |chosen| one
   // marked. Text the UI faces lack is in the fallback font.
   void showPopup(const std::string& title,const std::vector<std::string>& lines,
@@ -2170,6 +2287,8 @@ class Reader {
         next.pageWarmth=(next.pageWarmth+1)%books::kPageWarmthCount;
         break;
       case 23: next.bookFonts=!next.bookFonts;break;
+      case kSmoothTextItem: next.smoothText=!next.smoothText;break;
+      case kTimeLeftItem: next.timeLeft=!next.timeLeft;break;
       case 16: next.focusReading=!next.focusReading;break;
       case 17: {
         const auto& choices=books::autoTurnChoices;
@@ -2188,8 +2307,10 @@ class Reader {
           next.autoTurnSeconds?"Over 2 min idle needs Q2 Pod Smart Awake":"";
       return true;
     }
-    if(option==7 || option==kPageWarmthItem) {
+    if(option==7 || option==kPageWarmthItem || option==kSmoothTextItem || option==kTimeLeftItem) {
       // The raster stores ink coverage. Apply the new palette when presenting.
+      // Smooth text is in the raster itself; neither moves any text.
+      if(option==kSmoothTextItem)clearRasterCache();
       preferences_=next;
       const bool saved=books::saveReaderPreferences(preferences_);
       typographyNotice_=saved?"":"Reading settings not saved";
@@ -2445,7 +2566,8 @@ class Reader {
     const char* labels[]={"Font","Size","Line spacing","Margins","Alignment",
         "Hyphenation","Book CSS","Night mode","Add bookmark","Bookmarks","Chapters",
         "Page links","Return link","Select text","Sync: upload","Sync: download",
-        "Focus read","Auto turn","Go to %","About","Dictionaries","Export notes","Find in book","Book fonts","Page warmth"};
+        "Focus read","Auto turn","Go to %","About","Dictionaries","Export notes","Find in book","Book fonts","Page warmth",
+        "Smooth text","Time left","Sync highlights"};
     const std::string values[]={
       books::typographyFamilyName(typography_.family),
       std::to_string(typography_.size)+"pt",
@@ -2466,7 +2588,10 @@ class Reader {
       "To Clippings",
       searchMatches_.empty()?"Enter text":"Search matches",
       preferences_.bookFonts?"On":"Off",
-      nightShown()?"Light only":books::pageWarmthChoices[preferences_.pageWarmth].label
+      nightShown()?"Light only":books::pageWarmthChoices[preferences_.pageWarmth].label,
+      preferences_.smoothText?"On":"Off",
+      preferences_.timeLeft?"On":"Off",
+      "Kavita"
     };
     static_assert(sizeof(labels)/sizeof(labels[0])==kItems,"one label per row");
     static_assert(sizeof(values)/sizeof(values[0])==kItems,"one value per row");
@@ -2722,6 +2847,7 @@ class Reader {
   }
   int bookPercent() const { return static_cast<int>(bookProgressPpm()/10000u); }
   const std::string& notice() const {return typographyNotice_;}
+  void announce(const char* text) {typographyNotice_=text;}
   // RD-01: open the page at a book position (0-100 %). The chapter is the one
   // holding that share of the book's text, and the page is placed within it
   // the same way a saved position is carried across a layout change.
@@ -2837,6 +2963,17 @@ class Reader {
     }
     display_.displayBuffer();
   }
+  // Minutes to the chapter's end at this reader's own pace: the active seconds
+  // and pages read of this book or, before it has enough, of every book.
+  // -1 while the pace is unknown. The page shown counts as unread.
+  int chapterMinutesLeft() const {
+    if(!readingStats_)return -1;
+    const double pace=readingStats_->secondsPerPage(statsBookId_);
+    if(pace<=0)return -1;
+    const size_t pages=std::max(pageCount(),estimatedPages());
+    if(pages<=currentPage_)return -1;
+    return static_cast<int>(std::min(999.,std::ceil(static_cast<double>(pages-currentPage_)*pace/60.)));
+  }
   // RD-06: page within the chapter (an estimate while it is still laid out)
   // and the book percentage, beside a byte-weighted progress bar.
   void drawProgress() {
@@ -2844,8 +2981,11 @@ class Reader {
     if(totalChapters<=0 || currentSpine_<0)return;
     using L=books::MenuLayout;
     const size_t pages=std::max<size_t>(1,estimatedPages());
+    const int minutes=preferences_.timeLeft?chapterMinutesLeft():-1;
     const std::string label=std::to_string(currentPage_+1)+"/"+
-        (isBuilding()?"~":"")+std::to_string(pages)+"  "+std::to_string(bookPercent())+"%";
+        (isBuilding()?"~":"")+std::to_string(pages)+"  "+
+        (minutes<0?std::string():"~"+std::to_string(minutes)+" "+books::tr("min")+"  ")+
+        std::to_string(bookPercent())+"%";
     status_=books::readDeviceStatus();
     // Top band, as Q2 Pod's bar: the book on the left, the clock centred, the
     // battery on the right. Bottom band: the progress bar and the page. Both
@@ -2976,7 +3116,7 @@ class Reader {
       return !(v && std::strcmp(v,"0")==0);
     }();
     uint8_t* framebuffer=display_.getFrameBuffer();
-    if(!enabled || !framebuffer)return;
+    if(!enabled || !preferences_.smoothText || !framebuffer)return;
     std::vector<uint8_t> bw(framebuffer,framebuffer+HalDisplay::BUFFER_SIZE);
     renderer_.clearScreen(0x00);
     renderer_.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
@@ -3091,7 +3231,12 @@ class Reader {
     return false;
   }
   void present() {
+    const auto drawStart=ReaderClock::now();
+    const size_t slot=nextRasterSlot_;
     render();
+    if(auto& times=slot==nextRasterSlot_?pageDraws.cached:pageDraws.drawn;pageDraws.enabled && times.size()<20000)
+      times.push_back(static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+          ReaderClock::now()-drawStart).count()));
     if(searchPreview()) {
       books::paintToast(display_,books::trTitle("Read from here"),kHintY);
       if(!books::uiThemed()) {
@@ -3317,6 +3462,15 @@ class CardShelf {
   };
   std::array<FlowSlot,8> flowSlots_{};
   std::vector<uint32_t> flowFrame_;
+  // Options -> Cover Flow settings: the covers above, the settings below.
+  books::FlowLook flowLook_=books::loadFlowLook(flowLookFile());
+  static std::string flowLookFile() {return books::uiStateDir()+"/cover-flow.conf";}
+  bool flowSettings_=false;
+  int flowSetting_=0;       // a FlowLook setting, or the reset row
+  size_t flowPreview_=0;    // the cover the preview stands on
+  static constexpr int FLOW_SETTING_ROWS=books::FlowLook::Count+1;
+  static constexpr int FLOW_SETTINGS_Y=books::flow::bottom+4;
+  size_t flowTarget() const {return flowSettings_?flowPreview_:selected_;}
   size_t flowProgressIndex_=size_t(-1);
   int flowProgressPercent_=-1;
   float flowPosition_=0;
@@ -3405,7 +3559,7 @@ class CardShelf {
   static int homeRowStep() {return books::uiThemed()?books::uiMetrics().row:32;}
   static constexpr int HOME_COVER_X=18,HOME_COVER_Y=80,HOME_COVER_W=60,HOME_COVER_H=78;
   static constexpr int HOME_NAV_X=290,HOME_NAV_MID=323,HOME_CARD_RIGHT=359;
-  static constexpr int OPTION_COUNT=6;
+  enum Option {OptionSort,OptionView,OptionFlow,OptionFonts,OptionOnline,OptionStatistics,OptionGoals,OPTION_COUNT};
   static constexpr int JUMP_X=12,JUMP_Y=78,JUMP_W=117,JUMP_H=46;
   static constexpr size_t JUMP_COLS=3,JUMP_ROWS=4,JUMP_PAGE=JUMP_COLS*JUMP_ROWS;
 
@@ -3696,15 +3850,16 @@ class CardShelf {
     notice_.clear();
   }
   void closeOptions() {optionsOpen_=false;notice_.clear();}
-  bool sortChosen() const {return optionsOpen_ && optionSelection_==0;}
-  bool viewChosen() const {return optionsOpen_ && optionSelection_==1;}
-  bool fontsChosen() const {return optionsOpen_ && optionSelection_==2;}
-  bool activityChosen() const {return optionsOpen_ && optionSelection_>=4;}
+  bool sortChosen() const {return optionsOpen_ && optionSelection_==OptionSort;}
+  bool viewChosen() const {return optionsOpen_ && optionSelection_==OptionView;}
+  bool flowSettingsChosen() const {return optionsOpen_ && optionSelection_==OptionFlow;}
+  bool fontsChosen() const {return optionsOpen_ && optionSelection_==OptionFonts;}
+  bool activityChosen() const {return optionsOpen_ && optionSelection_>=OptionStatistics;}
   bool activityOpen() const {return activityScreen_!=ActivityScreen::None;}
   void enterActivity() {
     activityStats_=std::make_unique<books::ReadingStatistics>();
     readingGoals_=books::ReadingGoals::load();
-    activityScreen_=optionSelection_==4?ActivityScreen::Statistics:ActivityScreen::Goals;
+    activityScreen_=optionSelection_==OptionStatistics?ActivityScreen::Statistics:ActivityScreen::Goals;
     activityRow_=activityScreen_==ActivityScreen::Statistics?3:0;
     notice_.clear();
   }
@@ -3761,6 +3916,49 @@ class CardShelf {
     target=at==targets.end()?targets.front():*at;
     if(next.save()) {readingGoals_=next;notice_.clear();}
     else notice_=books::tr("Could not save goal");
+    present();
+  }
+  bool flowSettingsOpen() const {return flowSettings_;}
+  void enterFlowSettings() {
+    flowSettings_=true;flowSetting_=0;notice_.clear();
+    const size_t folders=folderRows();
+    flowPreview_=std::min(selected_>folders?selected_-folders:0,visible_.empty()?0:visible_.size()-1);
+    flowPosition_=float(flowPreview_);flowMoving_=flowTouch_=false;
+  }
+  static int flowSettingRows() {
+    return std::max(1,(HalDisplay::DISPLAY_HEIGHT-FLOW_SETTINGS_Y)/books::uiMetrics().row);
+  }
+  int flowSettingFirst() const {return flowSetting_/flowSettingRows()*flowSettingRows();}
+  void flowSettingsInput(books::LogicalAction action,const books::PhysicalEvent& event) {
+    using A=books::LogicalAction;
+    const bool touch=event.kind==books::PhysicalKind::TouchUp;
+    if(action==A::Back || (touch && event.y<barH())) {
+      flowSettings_=false;flowMoving_=false;notice_.clear();present();return;
+    }
+    if(action==A::Next || action==A::Previous) {
+      const int next=std::clamp(flowSetting_+(action==A::Next?1:-1),0,FLOW_SETTING_ROWS-1);
+      if(next==flowSetting_)return;
+      flowSetting_=next;notice_.clear();present();return;
+    }
+    if(touch) {
+      if(event.y<FLOW_SETTINGS_Y) {  // the covers: the next page of settings
+        const int next=flowSettingFirst()+flowSettingRows();
+        flowSetting_=next<FLOW_SETTING_ROWS?next:0;
+        notice_.clear();present();return;
+      }
+      const int row=flowSettingFirst()+(event.y-FLOW_SETTINGS_Y)/books::uiMetrics().row;
+      if(row>=FLOW_SETTING_ROWS || row>=flowSettingFirst()+flowSettingRows())return;
+      flowSetting_=row;
+    } else if(action!=A::Confirm)return;
+    auto next=flowLook_;
+    if(flowSetting_<books::FlowLook::Count)next.next(flowSetting_);
+    else next={};
+    if(!books::saveFlowLook(flowLookFile(),next))notice_="Cannot save setting";
+    else {flowLook_=next;notice_.clear();}
+    // A new speed shows itself: the covers move over by one.
+    if(flowSetting_==books::FlowLook::Speed && flowLook_.settle()>0) {
+      flowPosition_=float(flowPreview_)+1.f;flowMoving_=true;flowAt_=ReaderClock::now();
+    } else {flowPosition_=float(flowPreview_);flowMoving_=false;}
     present();
   }
   bool fontManager() const {return fontManager_;}
@@ -3853,7 +4051,7 @@ class CardShelf {
     }
     return std::abs(dx)>=25 || std::abs(dy)>=25;
   }
-  bool animating() const {return flowActive()&&flowMoving_&&!flowTouch_;}
+  bool animating() const {return (flowActive()||flowSettings_)&&flowMoving_&&!flowTouch_;}
   bool flowTouchEvent(const books::PhysicalEvent& event) {
     using K=books::PhysicalKind;
     if(!flowActive()) {flowTouch_=false;return false;}
@@ -3910,7 +4108,7 @@ class CardShelf {
   bool guideSelected() const {return browsing_ && selected()==books_.size();}
   bool browsing() const {return browsing_;}
   bool browseChosen() const {return !browsing_ && !optionsOpen_ && homeSelection_==1;}
-  bool onlineChosen() const {return optionsOpen_ && optionSelection_==3;}
+  bool onlineChosen() const {return optionsOpen_ && optionSelection_==OptionOnline;}
   bool onlineMode() const {return onlineMode_;}
   bool searching() const {return browsing_ && searchEditing_;}
   // The server list: no network until a server is opened.
@@ -4061,7 +4259,7 @@ class CardShelf {
       else {
         const bool returnToOptions=onlineFromOptions_;
         goHome();
-        if(returnToOptions) {enterOptions();optionSelection_=3;}
+        if(returnToOptions) {enterOptions();optionSelection_=OptionOnline;}
       }
       return ServerAction::Redraw;
     }
@@ -4471,6 +4669,7 @@ class CardShelf {
     if(direction>0 && selected_+1<rowCount())++selected_;
     else if(direction<0 && selected_>0)--selected_;
     if(selected_!=before && flowActive()) {
+      if(flowLook_.settle()<=0) {flowPosition_=float(selected_);flowMoving_=false;return true;}
       if(!flowMoving_)flowPosition_=float(before);
       if(std::abs(float(selected_)-flowPosition_)>3.f)
         flowPosition_=float(selected_)+(direction>0?-3.f:3.f);
@@ -4544,7 +4743,7 @@ class CardShelf {
           row<visible_.size() && float(row)-position<books::flow::reach;++row) {
         const float d=float(row)-position;
         if(std::abs(d)>=nearest)continue;
-        if(books::flow::hit(flowCoverAt(row),d,x,y)) {picked=row;nearest=std::abs(d);}
+        if(books::flow::hit(flowCoverAt(row),d,x,y,flowLook_)) {picked=row;nearest=std::abs(d);}
       }
       if(picked==visible_.size())return false;
       if(picked==selected_ && !flowMoving_)return true;
@@ -4732,6 +4931,22 @@ class CardShelf {
     if(into)books::drawChevron(display_,y,height,active);
     if(active)invertRect(12,y,350,height);
     if(active && detailH)books::paintPickQuiet(display_,x,detailY,right-x,detailH);
+  }
+  // A one-line row with its value on the right, whatever the page's row height.
+  void drawSettingRow(int y,int height,const std::string& name,const std::string& value,bool active) {
+    const int x=books::uiMetrics().textX,right=340,px=shelfRowPx();
+    auto& ui=books::UiText::instance();
+    if(ui.available() && ui.drawable(name) && ui.drawable(value)) {
+      const int top=y+(height-ui.lineHeight(px))/2,width=value.empty()?0:ui.width(value,px);
+      ui.draw(display_,x,top,ui.fit(name,px,right-x-width-(width?12:0)),px,right);
+      if(width)ui.draw(display_,right-width,top,value,px,right);
+      if(width && !books::uiClassic())books::paintSecond(display_,right-width,y,width,height);
+    } else {
+      const int width=renderer_.getTextWidth(1,value.c_str());
+      drawRowLabel(x,y,height,fitWidth(name,right-x-width-12).c_str());
+      if(!value.empty())drawRowLabel(right-width,y,height,value.c_str());
+    }
+    if(active)invertRect(12,y,350,height);
   }
   void drawRowLabel(int x,int y,int height,const char* label,bool black=true) {
     if(black) {
@@ -5239,12 +5454,21 @@ class CardShelf {
       paintJump();
     } else if(activityOpen()) {
       paintActivity();
+    } else if(flowSettings_) {
+      const int row=books::uiMetrics().row,first=flowSettingFirst(),shown=flowSettingRows();
+      for(int i=first;i<FLOW_SETTING_ROWS && i<first+shown;++i) {
+        const int y=FLOW_SETTINGS_Y+(i-first)*row;
+        const bool setting=i<books::FlowLook::Count;
+        drawSettingRow(y,row,books::trTitle(setting?books::FlowLook::name(i):"Reset to defaults"),
+                       setting?books::trTitle(flowLook_.label(i)):std::string(),i==flowSetting_);
+      }
+      books::paintScroll(display_,first,shown,FLOW_SETTING_ROWS,FLOW_SETTINGS_Y);
     } else if(optionsOpen_) {
       const std::array<std::string,OPTION_COUNT> labels{
-        books::tr("Sort"),books::tr("Browse Style"),books::tr("Font Store"),books::tr("Online"),
+        books::tr("Sort"),books::tr("Browse Style"),books::trTitle("Cover Flow settings"),books::tr("Font Store"),books::tr("Online"),
         books::trTitle("Reading statistics"),books::trTitle("Streaks and goals")};
       const std::array<std::string,OPTION_COUNT> details{
-        books::trTitle(books::shelfSortLabel(sortMode_)),books::trTitle(viewLabel()),{},{},{},{}};
+        books::trTitle(books::shelfSortLabel(sortMode_)),books::trTitle(viewLabel()),{},{},{},{},{}};
       const int visible=static_cast<int>(visibleRows()),start=optionSelection_/visible*visible;
       for(int row=start;row<OPTION_COUNT && row<start+visible;++row)
         drawListRow(topY()+(row-start)*rowH(),labels[row],details[row],row==optionSelection_,details[row].empty());
@@ -5485,6 +5709,13 @@ class CardShelf {
       if(!notice_.empty())books::paintToast(display_,books::tr(notice_));
       return;
     }
+    if(flowSettings_) {  // its rows reach into the strip: a notice goes in the bar's place
+      if(!notice_.empty()) {
+        renderer_.fillRect(0,barH()+2,375,30,false);
+        drawRowLabel(books::uiMetrics().textX,barH()+2,30,clippedLabel(books::tr(notice_),36).c_str());
+      }
+      return;
+    }
     // The footer strip holds notices, page counts and screen actions.
     const bool byBook=activityScreen_==ActivityScreen::ByBook;
     const size_t rows=byBook?activityBooks_.size()
@@ -5529,7 +5760,7 @@ class CardShelf {
         activityScreen_==ActivityScreen::Statistics?"Reading statistics":
         activityScreen_==ActivityScreen::ByBook?"Reading by book":
         activityScreen_==ActivityScreen::Goals?"Streaks and goals":
-        jumpOpen_?"A-Z":fontManager_?"Font Store":optionsOpen_?"Options":
+        jumpOpen_?"A-Z":fontManager_?"Font Store":flowSettings_?"Cover Flow settings":optionsOpen_?"Options":
         searchEditing_?"Search library":"Books");
   }
   // A field, or a key before its selection.
@@ -5805,8 +6036,33 @@ class CardShelf {
     display_.composeOver(flowFrame_.data());
     return true;
   }
+  // The settings' preview: the real covers, or plain ones where the library
+  // has too few, in the shelf's own geometry.
+  bool drawFlowPreview() {
+    flowFrame_.resize(HalDisplay::PIXELS);
+    if(!display_.composeColorFrame(flowFrame_.data(),flowFrame_.size()))return false;
+    const uint32_t paper=flowFrame_[books::flow::top*HalDisplay::DISPLAY_WIDTH]&0xffffffu;
+    std::array<int,9> rows{};
+    for(int i=0;i<9;++i)rows[i]=int(std::lround(flowPosition_))+i-4;
+    std::sort(rows.begin(),rows.end(),[&](int a,int b) {
+      return std::abs(float(a)-flowPosition_)>std::abs(float(b)-flowPosition_);
+    });
+    for(const int row:rows) {
+      if(std::abs(float(row)-flowPosition_)>=books::flow::reach)continue;
+      const bool real=row>=0 && size_t(row)<visible_.size();
+      books::flow::draw(flowFrame_.data(),real?flowCoverAt(size_t(row)):books::shelf_art::defaultCover(),
+                        float(row)-flowPosition_,paper,flowLook_);
+    }
+    display_.composeOver(flowFrame_.data());
+    return true;
+  }
   void present() {
     paint();
+    if(flowSettings_) {
+      if(!drawFlowPreview() || !display_.presentColorFrame(flowFrame_.data(),flowFrame_.size()))
+        display_.displayBuffer();
+      return;
+    }
     if(!flowActive() && !gridActive()) {
       flowMoving_=false;flowTouch_=false;flowPosition_=float(selected_);
       for(auto& slot:flowSlots_)slot={};
@@ -5840,7 +6096,7 @@ class CardShelf {
     });
     for(size_t i=0;i<count;++i) {
       const size_t row=rows[i];
-      books::flow::draw(flowFrame_.data(),flowCoverAt(row),float(row)-flowPosition_,paper);
+      books::flow::draw(flowFrame_.data(),flowCoverAt(row),float(row)-flowPosition_,paper,flowLook_);
     }
     display_.composeOver(flowFrame_.data());
     if(!display_.presentColorFrame(flowFrame_.data(),flowFrame_.size()))display_.displayBuffer();
@@ -5851,16 +6107,17 @@ class CardShelf {
     const float ms=std::chrono::duration<float,std::milli>(now-flowAt_).count();
     if(ms<16)return;
     flowAt_=now;
-    flowPosition_+=(float(selected_)-flowPosition_)*(1.f-std::exp(-ms/55.f));
-    if(std::abs(float(selected_)-flowPosition_)<.015f) {
-      flowPosition_=float(selected_);flowMoving_=false;
+    const float target=float(flowTarget()),settle=flowLook_.settle();
+    flowPosition_+=(target-flowPosition_)*(settle>0?1.f-std::exp(-ms/settle):1.f);
+    if(std::abs(target-flowPosition_)<.015f) {
+      flowPosition_=target;flowMoving_=false;
     }
     present();
   }
   bool savePgm(const std::string& out) {
     paint();
     if(out.size()>4 && out.compare(out.size()-4,4,".ppm")==0) {
-      if(!composeCoverFrame())return false;
+      if(!(flowSettings_?drawFlowPreview():composeCoverFrame()))return false;
       FILE* f=std::fopen(out.c_str(),"wb");
       if(!f)return false;
       bool ok=std::fprintf(f,"P6\n375 320\n255\n")>0;
@@ -6376,12 +6633,19 @@ int runCardApp(const std::string& bookDir) {
             reader->showDictionaryList(0);
             continue;
           }
-          if(typeSelection==23 || typeSelection==kPageWarmthItem) {
+          if(typeSelection==23 || typeSelection==kPageWarmthItem || typeSelection==kSmoothTextItem || typeSelection==kTimeLeftItem) {
             (void)reader->adjustPreference(typeSelection);
             reader->showTypographyMenu(typeSelection);
             continue;
           }
           if(typeSelection==22) {reader->enterBookSearch();continue;}
+          if(typeSelection==kHighlightSyncItem) {
+            reader->announce("Syncing highlights...");
+            reader->showTypographyMenu(typeSelection);
+            (void)reader->syncHighlights();
+            reader->showTypographyMenu(typeSelection);
+            continue;
+          }
           if(typeSelection==21) {
             (void)reader->exportNotes();
             reader->showTypographyMenu(typeSelection);
@@ -6513,6 +6777,9 @@ int runCardApp(const std::string& bookDir) {
     }
     if(shelf->fontManager()) {
       shelf->fontManagerInput(action,event);continue;
+    }
+    if(shelf->flowSettingsOpen()) {
+      shelf->flowSettingsInput(action,event);continue;
     }
     if(shelf->onlineSearching() || shelf->fieldEditing()) {
       if(action==books::LogicalAction::Back)shelf->endSearch();
@@ -6678,6 +6945,7 @@ int runCardApp(const std::string& bookDir) {
     if(shelf->jumpOpen() || shelf->onlineMode() || shelf->libraryMenuOpen()) {shelf->present();continue;}
     if(shelf->optionsChosen()) {shelf->enterOptions();shelf->present();continue;}
     if(shelf->viewChosen()) {shelf->toggleView();shelf->present();continue;}
+    if(shelf->flowSettingsChosen()) {shelf->enterFlowSettings();shelf->present();continue;}
     if(shelf->fontsChosen()) {shelf->enterFontManager();shelf->present();continue;}
     if(shelf->activityChosen()) {shelf->enterActivity();shelf->present();continue;}
     if(shelf->searching()) {shelf->present();continue;}
@@ -7033,7 +7301,11 @@ int main(int argc,char** argv) {
     if(!shelf.optionsOpen() || !shelf.sortChosen() || shelf.browseChosen() ||
        shelf.change(-1))return 3;
     if(!shelf.change(1) || !shelf.viewChosen() ||
-       !shelf.tap(28,178) || !shelf.fontsChosen())return 4;
+       !shelf.tap(28,178) || !shelf.flowSettingsChosen())return 4;
+    shelf.enterFlowSettings();
+    if(!shelf.flowSettingsOpen())return 16;
+    shelf.flowSettingsInput(books::LogicalAction::Back,{});
+    if(shelf.flowSettingsOpen() || !shelf.optionsOpen() || !shelf.change(1) || !shelf.fontsChosen())return 17;
     shelf.enterFontManager();
     shelf.fontManagerInput(books::LogicalAction::Back,{});
     if(shelf.fontManager() || !shelf.optionsOpen() || !shelf.fontsChosen())return 5;
@@ -7051,7 +7323,7 @@ int main(int argc,char** argv) {
     if(!shelf.activityOpen())return 10;
     shelf.activityInput(A::Back,{});
     if(shelf.activityOpen() || !shelf.optionsOpen())return 11;
-    if(!shelf.tap(28,140) || !shelf.activityChosen() || shelf.change(1))return 12;
+    if(!shelf.tap(28,178) || !shelf.activityChosen() || shelf.change(1))return 12;
     shelf.enterActivity();
     shelf.activityInput(A::TouchRelease,{K::TouchUp,0,120,55});
     if(shelf.activityOpen() || !shelf.optionsOpen())return 13;
@@ -7352,6 +7624,35 @@ int main(int argc,char** argv) {
   }
   // M4 sync conflicts, one step per run (positions persist in the state
   // folder): --test-sync <epub> <chapter> push|pull [force]
+  // Highlight sync without its menu: --sync-highlights <book.epub> [spine:begin:end ...]
+  if(argc>=3 && std::strcmp(argv[1],"--sync-highlights")==0) {
+    if(!installExitHandlers())return 5;
+    for(int i=3;i<argc;++i) {
+      unsigned spine=0,begin=0,end=0;
+      if(std::sscanf(argv[i],"%u:%u:%u",&spine,&begin,&end)!=3 || !books::addHighlight(argv[2],{spine,begin,end}))return 2;
+    }
+    Reader reader(argv[2]);
+    if(!reader.open(false))return 3;
+    const bool ok=reader.syncHighlights();
+    std::printf("%s: %s\n",ok?"ok":"failed",reader.notice().c_str());
+    for(const auto& h:books::loadHighlights(argv[2]))std::printf("%u:%u:%u\n",h.spine,h.begin,h.end);
+    return ok?0:1;
+  }
+  // Options -> Cover Flow settings: --flow-settings-preview <Books folder> <out.ppm> [n/c/b ...]
+  if(argc>=4 && std::strcmp(argv[1],"--flow-settings-preview")==0) {
+    const auto shelfBooks=scanCardBooks(argv[2]);
+    CardShelf shelf(shelfBooks);
+    if(!shelf.open())return 4;
+    shelf.enterOptions();
+    shelf.enterFlowSettings();
+    for(int i=4;i<argc;++i) {
+      const char c=argv[i][0];
+      shelf.flowSettingsInput(c=='n'?books::LogicalAction::Next:c=='c'?books::LogicalAction::Confirm:
+                              c=='p'?books::LogicalAction::Previous:books::LogicalAction::Back,{});
+    }
+    while(shelf.animating()) {::usleep(17000);shelf.animationTick();}
+    return shelf.savePgm(argv[3])?0:1;
+  }
   if((argc==5 || argc==6) && std::strcmp(argv[1],"--test-sync")==0) {
     Reader reader(argv[2]);
     if(!reader.open(true))return 3;
@@ -7753,7 +8054,7 @@ int main(int argc,char** argv) {
   int typeSelection=0;
   // The Books handoff reader has no shelf, so it offers the settings rows and
   // the reading actions that need none: not bookmarks, links, selection or sync.
-  constexpr int kHandoffItems[]={0,1,2,3,4,5,6,7,kPageWarmthItem,16,17,18,21,22,23,19};
+  constexpr int kHandoffItems[]={0,1,2,3,4,5,6,7,kPageWarmthItem,kSmoothTextItem,kTimeLeftItem,16,17,18,21,22,23,19};
   bool aboutShown=false;
   constexpr int kHandoffCount=static_cast<int>(std::size(kHandoffItems));
   int handoffIndex=0;

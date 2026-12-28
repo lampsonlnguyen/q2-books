@@ -36,6 +36,8 @@ struct ReaderPreferences {
   int autoTurnSeconds=0;   // 0 = off; see autoTurnChoices
   bool bookFonts=true;
   int pageWarmth=kDefaultPageWarmth;
+  bool smoothText=true;    // off draws a new page once instead of five times
+  bool timeLeft=true;      // the footer's minutes left in the chapter
 };
 // Auto page turn intervals. Q2 Pod closes a card app after 2 minutes with no
 // input unless Smart Awake is on, so longer reading without touching the Q2
@@ -72,9 +74,9 @@ inline bool loadReaderPreferences(ReaderPreferences& value) {
   if(!f)return false;
   char magic[32]{};
   int margin=0,spacing=0,align=0,hyphen=0,css=0,night=0,focus=0,autoTurn=0,bookFonts=1;
-  int pageWarmth=kDefaultPageWarmth;
-  const int n=std::fscanf(f,"%31s %d %d %d %d %d %d %d %d %d %d",
-       magic,&margin,&spacing,&align,&hyphen,&css,&night,&focus,&autoTurn,&bookFonts,&pageWarmth);
+  int pageWarmth=kDefaultPageWarmth,smooth=1,timeLeft=1;
+  const int n=std::fscanf(f,"%31s %d %d %d %d %d %d %d %d %d %d %d %d",
+       magic,&margin,&spacing,&align,&hyphen,&css,&night,&focus,&autoTurn,&bookFonts,&pageWarmth,&smooth,&timeLeft);
   std::fclose(f);
   const bool v1=std::string(magic)=="BOOKS-SETTINGS1" && n==6;
   const bool v2=std::string(magic)=="BOOKS-SETTINGS2" && n==7;
@@ -84,13 +86,15 @@ inline bool loadReaderPreferences(ReaderPreferences& value) {
   const bool v4=std::string(magic)=="BOOKS-SETTINGS4" && n==9;
   const bool v5=std::string(magic)=="BOOKS-SETTINGS5" && n==10;
   const bool v6=std::string(magic)=="BOOKS-SETTINGS6" && n==11;
-  const bool explicitNight=v4||v5||v6;
+  const bool v7=std::string(magic)=="BOOKS-SETTINGS7" && n==13;
+  const bool explicitNight=v4||v5||v6||v7;
   if(!v3&&!explicitNight){focus=0;autoTurn=0;}
   if(night<0||night>(explicitNight?2:1))return false;
   const int choice=explicitNight?(night==0?kNightAuto:night==1?kNightOff:kNightOn):(night?kNightOn:kNightAuto);
-  ReaderPreferences temp{margin,spacing,align,hyphen!=0,css!=0,choice,focus!=0,autoTurn,bookFonts!=0,pageWarmth};
+  ReaderPreferences temp{margin,spacing,align,hyphen!=0,css!=0,choice,focus!=0,autoTurn,bookFonts!=0,pageWarmth,
+                         smooth!=0,timeLeft!=0};
   if((!v1&&!v2&&!v3&&!explicitNight)||hyphen<0||hyphen>1||css<0||css>1||
-     focus<0||focus>1||bookFonts<0||bookFonts>1||!validReaderPreferences(temp))return false;
+     focus<0||focus>1||bookFonts<0||bookFonts>1||smooth<0||smooth>1||timeLeft<0||timeLeft>1||!validReaderPreferences(temp))return false;
   value=temp;
   return true;
 }
@@ -100,10 +104,11 @@ inline bool saveReaderPreferences(const ReaderPreferences& value) {
   FILE* f=std::fopen(tmp.c_str(),"wb");
   if(!f)return false;
   const int night=value.night==kNightAuto?0:value.night==kNightOff?1:2;
-  bool ok=std::fprintf(f,"BOOKS-SETTINGS6 %d %d %d %d %d %d %d %d %d %d\n",
+  bool ok=std::fprintf(f,"BOOKS-SETTINGS7 %d %d %d %d %d %d %d %d %d %d %d %d\n",
     value.margin,value.linePercent,value.alignment,
     value.hyphenation?1:0,value.embeddedStyle?1:0,night,
-    value.focusReading?1:0,value.autoTurnSeconds,value.bookFonts?1:0,value.pageWarmth)>0;
+    value.focusReading?1:0,value.autoTurnSeconds,value.bookFonts?1:0,value.pageWarmth,
+    value.smoothText?1:0,value.timeLeft?1:0)>0;
   if(std::fflush(f)!=0)ok=false;
   if(ok && fsync(fileno(f))!=0)ok=false;
   if(std::fclose(f)!=0)ok=false;

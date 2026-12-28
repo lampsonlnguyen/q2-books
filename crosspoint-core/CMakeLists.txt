@@ -88,6 +88,13 @@ target_include_directories(books_reader_state_tests PRIVATE reader)
 target_compile_options(books_reader_state_tests PRIVATE -UNDEBUG)
 add_test(NAME books_reader_state_and_bookmarks COMMAND books_reader_state_tests)
 
+add_executable(books_roadmap_units_tests tests/roadmap_units_test.cpp)
+target_include_directories(books_roadmap_units_tests PRIVATE reader lib/Epub)
+target_compile_features(books_roadmap_units_tests PRIVATE cxx_std_20)
+target_link_libraries(books_roadmap_units_tests PRIVATE crosspoint_utf8 EXPAT::EXPAT curl)
+target_compile_options(books_roadmap_units_tests PRIVATE -UNDEBUG)
+add_test(NAME books_flow_look_pace_json_chapter_text COMMAND books_roadmap_units_tests)
+
 add_library(books_markdown STATIC
     reader/MarkdownPackage.cpp lib/md4c/md4c.c lib/md4c/entity.c)
 target_include_directories(books_markdown PRIVATE reader lib/md4c)
@@ -999,6 +1006,8 @@ add_test(NAME books_smooth_glyphs_truetype
       "$<TARGET_FILE:books-reader>" "${VIETNAMESE_EPUB_FIXTURE}")
 set_tests_properties(books_smooth_glyphs_truetype PROPERTIES SKIP_RETURN_CODE 77)
 # Smooth text through the real reader (needs the Vietnamese fixture above).
+add_test(NAME books_kavita_highlight_sync
+    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/kavita_highlights_test.py" $<TARGET_FILE:books-reader>)
 add_test(NAME books_smooth_text_render
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/smooth_text_render_test.py"
       "$<TARGET_FILE:books-reader>" "${VIETNAMESE_EPUB_FIXTURE}")

@@ -19,16 +19,16 @@ Acceptance: customization stays within safe geometry and memory limits without a
 
 ### v2.0.6 target — DRM-free MOBI and PRC support
 
-Rewrite status: bounded standalone decoder/importer, metadata and artwork, and reader integration are implemented on `feature/mobi-prc-v2`. Actual-file host import tests passed; full host/Q2 integration and physical-device performance remain to be validated before merge. The earlier v2.0.4 implementation is archived.
+Status: DRM-free PalmDOC, MOBI 6, hybrid and KF8-only books are read through the bounded text-only importer, with uncompressed, PalmDOC and HUFF/CDIC text. Validation on a physical Q2 with large real books is the remaining item.
 
-- [ ] 2.1-M1 — Evaluate a lightweight, license-compatible PalmDB/PalmDOC/MOBI parser and establish supported MOBI/PRC variants, compression and resource limits.
-- [ ] 2.1-M2 — Add file discovery, metadata, author/title and cover extraction for supported DRM-free .mobi and .prc ebooks; distinguish ebooks from unrelated PRC files.
-- [ ] 2.1-M3 — Stream or incrementally decode supported text and embedded resources into the existing CrossPoint-compatible reading pipeline; reuse pagination, fonts and multilingual rendering rather than creating a separate reader.
-- [ ] 2.1-M4 — Integrate chapter navigation, resume, reading progress, bookmarks, highlights and search where supported; document unsupported formatting and features.
-- [ ] 2.1-M5 — Handle encrypted/DRM-protected, malformed, truncated and unsupported files gracefully, with bounded decompression and readable errors. No DRM removal is planned.
-- [ ] 2.1-M6 — Add host and MIPS/QEMU tests with representative public-domain or synthetic DRM-free files; verify rendering, navigation, resume, latency, peak RAM and battery on physical Q2 hardware.
+- [x] 2.1-M1 — Lightweight PalmDB/PalmDOC/MOBI parser with defined variants, compression and resource limits.
+- [x] 2.1-M2 — File discovery, title/author metadata and cover extraction; unrelated PRC files are ignored.
+- [x] 2.1-M3 — Incremental decoding into the existing CrossPoint reading pipeline. Inline images are deliberately skipped.
+- [x] 2.1-M4 — Chapter navigation, resume, progress, bookmarks, highlights and search; unsupported features documented.
+- [x] 2.1-M5 — Readable errors and bounded work for DRM-protected, malformed, truncated and unsupported files. No DRM removal is planned.
+- [ ] 2.1-M6 — Synthetic host tests are in place; verify latency, peak RAM and battery on physical Q2 hardware.
 
-Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing reading controls, without regressing EPUB/TXT/Markdown/HTML or exceeding practical Q2 resource limits. Exact legacy MOBI, KF8/hybrid and PalmDOC compatibility is subject to parser evaluation and testing.
+Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing reading controls, without regressing EPUB/TXT/Markdown/HTML or exceeding practical Q2 resource limits. Full KF8 styling, images and links are out of scope.
 
 ### v2.2.0 — Reader and language enhancements
 

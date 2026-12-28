@@ -213,6 +213,21 @@ python3 crosspoint-core/tests/test_mobi_reader.py "$work/reader-qemu"
 python3 crosspoint-core/tests/xhtml_streaming_test.py \
   "$work/reader-qemu" "$work/reader/illustrated.epub"
 timeout 60s qemu-mipsel -L "$root" "$elf" --render "$work/reader/vietnamese-prose.epub" "$work/vietnamese.pgm"
+# The compatibility shims, in the device program itself: a shim that called
+# itself froze Books at start for every card theme with a colour of its own.
+if mipsel-linux-gnu-objdump -d "$work/q2_glibc_compat.o" | \
+    awk '/^[0-9a-f]+ <.*>:$/{name=$2;sub(/:$/,"",name)} /\t(b|j|jal|bal)\t/ && $NF==name {print "::error::" name " calls itself"; bad=1} END{exit !bad}'; then
+  exit 1
+fi
+mkdir -p "$work/card-theme/Books" "$work/card-theme/state"
+cp "$work/reader/vietnamese-prose.epub" "$work/card-theme/Books/"
+printf '[IPOD]\nTHEME=0\nLIGHT=1\n' > "$work/card-theme/config.ini"
+printf 'q2theme 1\naccent #2a6ad8\ncolor bg #f0e8d0\nend\n' > "$work/card-theme/q2pod-theme"
+BOOKS_THEME="minimal 202020 444444 ffffff ffffff 2a6ad8 ffffff" \
+  BOOKS_SYSTEM_CONFIG="$work/card-theme/config.ini" BOOKS_STATE_DIR="$work/card-theme/state" \
+  timeout 60s qemu-mipsel -L "$root" "$elf" --card-preview "$work/card-theme/Books" "$work/card-theme/shelf.pgm"
+test -s "$work/card-theme/shelf.pgm"
+echo "MIPS Q2 card theme colours: PASS"
 # v0.4.0 performance instrumentation: run twice using the same per-book
 # cache and retain both measurements (cold versus warmed SD layout).
 mkdir -p "$work/benchmark-state"
@@ -574,6 +589,13 @@ BOOKS_TEST_FONTS="$card/.books/fonts" timeout 180s \
 BOOKS_TEST_FONTS="$card/.books/fonts" timeout 180s \
   python3 crosspoint-core/tests/markup_tolerance_test.py "$work/reader-qemu" italic
 
+# Smooth text drawn the short way is the page drawn the long way, pixel for
+# pixel, with the shipped fonts and in the device program.
+BOOKS_STATE_DIR="$card/.books" BOOKS_HASH_COMPARE=1 timeout 120s \
+  qemu-mipsel -L "$root" "$elf" --page-hash "$work/reader/long-chapter.epub" 25 | tail -1 | grep '^Books page hash: 25 pages'
+BOOKS_STATE_DIR="$card/.books" timeout 120s \
+  qemu-mipsel -L "$root" "$elf" --bench-draw "$work/reader/long-chapter.epub" 20 | grep '^Books draw'
+echo "MIPS Q2 smooth text drawing: PASS"
 # Ship only the app's own files: the QEMU tests above ran with this folder as
 # their state directory and leave caches, positions, highlights, settings and
 # logs (v0.8.0-beta shipped a test's progress-*.highlights). Allow-list, so a

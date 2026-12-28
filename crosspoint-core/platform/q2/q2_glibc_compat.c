@@ -10,8 +10,11 @@
 #include <unistd.h>
 #include <errno.h>
 
+// By its symbol, as every one here: plain strtoul() is what the headers
+// redirect to __isoc23_strtoul, so calling it from there never returned.
+extern unsigned long q2_legacy_strtoul(const char *, char **, int) __asm__("strtoul");
 unsigned long __isoc23_strtoul(const char *s, char **end, int base) {
-    return strtoul(s, end, base);
+    return q2_legacy_strtoul(s, end, base);
 }
 extern int q2_legacy_vfscanf(FILE *, const char *, va_list) __asm__("vfscanf");
 int __isoc23_fscanf(FILE *stream, const char *format, ...) {

@@ -29,7 +29,7 @@ of the real Q2 program under emulation, and use on a physical Q2.
 | Highlight sync against a stand-in server written from Kavita 0.9.2's source | passes; **not yet tried on a real Kavita server** |
 | A shelf of 4,000 books | ready in 15 ms, 15 MB of memory (on a PC, not on an SD card in a Q2) |
 
-This work also found that Books up to v2.2.0 never got past its start with a
+This work also found that Books v2.1.2 to v2.2.0 never got past its start with a
 Q2 Pod card theme that sets its own colors. It is fixed in v2.2.1, and every
 release now opens such a theme in the Q2 program before it is published.
 

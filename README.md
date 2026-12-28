@@ -116,7 +116,7 @@ Acceptance: supported DRM-free MOBI/PRC books open reliably with the existing re
 
 ### v2.5.0 — Reading and UI polish
 
-- [x] Smooth text switch in Reading settings. A new page now takes two passes instead of five, four with images or other scripts, with identical pixels: about six times faster on a PC, close to plain text.
+- [x] Smooth text switch in Reading settings. A new page now takes two passes instead of five, four with images or other scripts, with identical pixels: about four times faster in the Q2 program under emulation, six on a PC.
 - [ ] **Needs a physical Q2:** battery impact of smooth text.
 - [x] Time remaining in the current chapter, at the reader's own pace, with a switch.
 
